@@ -302,3 +302,64 @@ body.assignment-view main>.filter-panel,.assignment-view #exportButton{display:n
 .ops-help ol,.report-audit ol{padding-inline-start:1.25rem;line-height:1.55}
 .ops-help li+li,.report-audit li+li{margin-top:.45rem}
 .ops-help code{overflow-wrap:anywhere}
+
+.issue-desk {
+  --issue-inset: clamp(14px, 2vw, 24px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.issue-desk-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: var(--issue-inset);
+}
+.issue-desk-card h2 { line-height: 1.35; }
+.issue-desk-note {
+  color: #5d6c63;
+  line-height: 1.55;
+}
+.issue-desk-card > .table-wrap {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.issue-guide-list {
+  display: grid;
+  gap: 8px;
+}
+.issue-guide {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.issue-guide > summary {
+  padding: 12px 14px;
+  border-radius: inherit;
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.issue-guide > summary::marker { color: var(--green); }
+.issue-guide > summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.issue-guide-body {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+.issue-guide-body ol {
+  margin: 0;
+  padding-inline-start: 1.25em;
+  line-height: 1.55;
+}
+.issue-guide-body li + li { margin-top: 6px; }
+.issue-guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.issue-guide-links .text-button { padding: 4px 0; }
