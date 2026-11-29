@@ -15,6 +15,8 @@ for marker, source in [('/* STYLES */', 'styles.css'), ('/* ANALYTICS */', 'anal
         content = content.replace('/* CENTER_MAP */', (root / 'src/map-geography.js').read_text(encoding='utf-8') + '\n' + (root / 'src/center-map.js').read_text(encoding='utf-8'))
         content = content.replace('/* PRIORITIES */', (root / 'src/priorities.js').read_text(encoding='utf-8'))
         content = content.replace('/* COST_TARGETS */', (root / 'src/cost-targets.js').read_text(encoding='utf-8'))
+        content = content.replace('/* ASSIGNMENTS */', (root / 'src/assignment-queue.js').read_text(encoding='utf-8'))
+        content = content.replace('/* ISSUE_HELP */', (root / 'src/issue-help.js').read_text(encoding='utf-8'))
         content = content.replace('/* WORK_SCOPE */', (root / 'src/work-scope.js').read_text(encoding='utf-8'))
         content = content.replace('/* TIME_CHARTS */', (root / 'src/time-charts.js').read_text(encoding='utf-8'))
         content = content.replace('/* COMPARISON */', (root / 'src/comparison.js').read_text(encoding='utf-8'))

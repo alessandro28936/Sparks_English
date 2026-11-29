@@ -1,7 +1,8 @@
 (() => {
   // JU and CL.JU Third-account assignments are determined by center, not launch date.
   const checks=[],check=(name,ok)=>{checks.push({name,ok:!!ok});if(!ok)throw Error(name);};
-  const saved={scope,workView};
+  const saved={scope,workView,assignmentsIndex,assignmentsError};
+  assignmentsIndex=null;assignmentsError="";
   const make=(adset,account='Third',brand='English',status='active')=>
     A.normalize([{'Campaign name':'Traffic_WA_Diversified_Third',
       'Ad set name':adset,'Ad name':'12/11/26 - I_TEST','Day':'2026-11-15',
@@ -42,6 +43,24 @@
     }
     scope='ALL';
     check('Combined Canvas includes new C.IN campaigns',workspaceMatches({center:'C.IN',adset:'C.IN_T_D_W',campaign:'New campaign'}));
-  } finally {scope=saved.scope;workView=saved.workView;}
+    const old=make('BTR_T_D_W','Main'), fresh=make('BTR_T_D_W_NEW','Main');
+    const canvas=make('C.IN_T_D_W_NEW','Main'), other=make('BTR_T_D_W_NEW','Secondary');
+    canvas.campaign='Traffic_WA_EXP_CBO_NEW';
+    old.raw['Ad Set ID']='111111111111111111';fresh.raw['Ad Set ID']='222222222222222222';
+    const id='English|Main|id:111111111111111111';
+    const reg=[{'Assignment key':id,'Sheet row':2,PIC:'Ale'}];
+    const input=[old,fresh,canvas,other];
+    assignmentsIndex=buildAssignmentIndex(reg,input);scope='MY';workView='centers';
+    check('Preserves an existing assignment',workspaceMatches(old));
+    check('New center and Canvas both wait for manual PIC',!ownerForRow(fresh)&&!ownerForRow(canvas)&&assignmentsIndex.pending===3);
+    reg.push({'Assignment key':assignmentNameKey(canvas),'Sheet row':7,PIC:'Farhan'});
+    reg[0].PIC='Fahri + Bentang';
+    assignmentsIndex=buildAssignmentIndex(reg,input);
+    check('Manual owner overrides former center or campaign',ownerForRow(canvas)==='FARHAN'&&ownerForRow(old)==='FAHRI_BENTANG');
+    check('Accounts and IDs remain separate',!ownerForRow(other)&&!ownerForRow(fresh));
+    reg.push({'Assignment key':id,'Sheet row':12,PIC:'Ale'});
+    assignmentsIndex=buildAssignmentIndex(reg,input);
+    check('Conflicting keys are flagged for review',!ownerForRow(old)&&assignmentsIndex.byRow.get(old).record.rows.length===2);
+  } finally {scope=saved.scope;workView=saved.workView;assignmentsIndex=saved.assignmentsIndex;assignmentsError=saved.assignmentsError;}
   return checks;
 })()

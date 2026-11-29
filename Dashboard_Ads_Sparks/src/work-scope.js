@@ -16,8 +16,15 @@ for(const [pic,assignment] of Object.entries(PIC_ASSIGNMENTS)){
   for(const campaign of assignment.canvas)canvasOwners.set(campaign.toLowerCase(),pic);
 }
 function scopeLabel(){return PIC_ASSIGNMENTS[scope]?.label||'All Center';}
-function assignedCenters(){return PIC_ASSIGNMENTS[scope]?.centers||Array.from(centerOwners.keys());}
+function assignedCenters(){
+  const defaults=PIC_ASSIGNMENTS[scope]?.centers||Array.from(centerOwners.keys());
+  const extra=assignmentsIndex?(scope==='ALL'?[...assignmentsIndex.centers.values()].flatMap(s=>[...s]):[...(assignmentsIndex.centers.get(scope)||[])]):[];
+  return [...new Set([...defaults,...extra])];
+}
 function ownerForRow(r){
+  if(assignmentsError)return;
+  if(assignmentsIndex&&assignmentsIndex.byRow.has(r))return assignmentsIndex.byRow.get(r).pic;
+  if(assignmentsIndex)return;
   if(isPreheat(r)){
     const campaign=String(r.campaign||'').trim().toLowerCase().replace(/[_ -]+\d{1,2}\/\d{1,2}\/\d{2,4}$/,'');
     return canvasOwners.get(campaign);

@@ -1,5 +1,6 @@
 /* Recover outcomes only at their proven report scope; never allocate them to ads. */
 const ReportSummary=(()=>{
+  const canvasKey=/^SLSA\|(\d{4}-\d{2}-\d{2})\|\[SLSA\] C\.IN \(Canvas\)\|UNSPEC\|Secondary$/;
   const owner=r=>JSON.stringify([r.center,r.brand,r.account,r.campaign,r.adset]);
   const rawKey=r=>r.raw?.['Report Key']||[r.brand,r.day,r.raw?.['Ad set trim']||r.adset,r.adCode].join('|');
   function index(source,reports){
@@ -31,8 +32,25 @@ const ReportSummary=(()=>{
     // An absent lookup key/report, or invalid numeric text, remains unknown.
     const outcome=v=>v==null||typeof v==='string'&&!v.trim()?0:A.num(v);
     for(const [brand,list,prefix] of [['English',english,''],['SLSA',slsa,'SLSA ']])for(const r of list){const key=r[prefix+'Lookup key'];if(key)out.push({tier:'legacy',key:brand+'|'+key,leads:outcome(r[prefix+'Leads']),booking:outcome(r[prefix+'Booking'])});}
-    for(const r of scoped)for(const [tier,prefix] of [['account','Account'],['id','ID']])if(r[prefix+' report key'])out.push({tier,key:r[prefix+' report key'],leads:outcome(r[prefix+' Leads']),booking:outcome(r[prefix+' Booking'])});
+    for(const r of scoped)for(const [tier,prefix] of [['account','Account'],['id','ID']]){
+      const key=r[prefix+' report key'];
+      if(key&&!canvasKey.test(key))out.push({tier,key,leads:outcome(r[prefix+' Leads']),booking:outcome(r[prefix+' Booking'])});
+    }
     return out;
+  }
+  function canvasOutcomes(scoped,start,end){
+    const total={days:0,leads:0,booking:0};
+    if(!start||!end||start>end)return total;
+    for(const row of scoped){
+      const day=canvasKey.exec(row['Account report key'])?.[1];
+      if(!day||day<start||day>end)continue;
+      const leads=A.num(row['Account Leads']),booking=A.num(row['Account Booking']);
+      if(!Number.isFinite(leads)||!Number.isFinite(booking))continue;
+      total.days++;
+      total.leads+=leads;
+      total.booking+=booking;
+    }
+    return total;
   }
   function aggregate(items,idx){
     const chosen=new Set(items),patches=new Map(),recovered=[],claimed={leads:new Set(),booking:new Set()};
@@ -53,7 +71,7 @@ const ReportSummary=(()=>{
     const result=A.aggregate(items.map(r=>patches.has(r)?{...r,...patches.get(r)}:r));
     return {...result,recovered};
   }
-  return {index,records,aggregate,owner,rawKey};
+  return {index,records,aggregate,owner,rawKey,canvasOutcomes};
 })();
 let reportSummaryIndex=null,reportSummaryError='';
 // Add a rename only after the old Daily Report code has been verified.
@@ -181,6 +199,7 @@ function reportIssueLabel(s,key){
   if(ambiguous&&(missing||unmatched))return 'Missing reports + ambiguous matches';
   if(ambiguous)return 'Ambiguous ad match';
   if(unmatched)return missing?'Missing reports + unmatched rows':'Report not matched';
+  if(s.brand==='SLSA'||s.brands?.size===1&&s.brands.has('SLSA'))return 'No attributed outcomes';
   return 'Missing '+keys.map(k=>k==='leads'?'Leads':'Booking').join('/');
 }
 function overviewReading(s,key){
@@ -198,11 +217,23 @@ function overviewGroups(items,key){
   return contextSensitive(key)?A.group(items,resultContext).sort((a,b)=>b.spend-a.spend):[{items,key:'all'}];
 }
 function overviewPeriods(items,grain=chartGrain){return A.periodGroups(items,grain,$('startFilter').value,$('endFilter').value).map(p=>({...p,...summaryAggregate(p.items)}));}
-function reportAuditPanel(){
+function canvasOutcomePanel(){
+  if(scope!=='ALL'||workView!=='preheat'||$('brandFilter').value!=='SLSA')return '';
+  if(!['ALL','Secondary'].includes($('accountFilter').value)||!['ALL','C.IN'].includes($('centerFilter').value))return '';
+  if(['campaignFilter','objectiveFilter','resultFilter','roleFilter','messageFilter'].some(id=>$(id).value!=='ALL')||$('searchFilter').value.trim())return '';
+  const total=ReportSummary.canvasOutcomes(syncedTables?.[4]||[],$('startFilter').value,$('endFilter').value);
+  if(!total.days)return '';
+  return `<section class="notice info" aria-label="SLSA Canvas outcomes"><strong>Canvas · UNSPEC</strong><span>${integer(total.leads)} Leads · ${integer(total.booking)} Booking</span></section>`;
+}
+function reportAuditPanel(showGuide=false){
   const missing=selected.filter(r=>!Number.isFinite(r.leads)||!Number.isFinite(r.booking));
   if(!missing.length)return '';
   const groups=A.group(missing,A.adIdentity);
-  return `<details class="report-audit"><summary>Outcome matching issues · ${integer(groups.length)} ads · ${integer(missing.length)} daily rows</summary><p class="mini-note">Missing Leads/Booking: no matching outcome report was found. Ambiguous ad match: the report covers multiple possible ads. Report not matched: a report exists but its values have not reached the ad row, or report sync failed. Shared outcomes are counted once at ad-set level or in a content group within the same proven account, center and ad set; they are never copied to individual ads.</p><p class="mini-note">Check dates, account, ad set and creative in <a target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/${SHEET}/edit#gid=531288135">Copy of Daily Report</a>. Use Account ID + Ad ID when names collide. Enter 0 only after confirming no outcomes.</p><div class="table-wrap"><table><thead><tr><th>Account / ad set</th><th>Ad</th><th>Affected dates</th><th>Missing fields</th><th>Reason</th></tr></thead><tbody>${groups.slice(0,100).map(g=>{const r=g.items[0],ds=[...g.days].sort(),fields=[g.leadRows<g.rows?'Leads':'',g.bookingRows<g.rows?'Booking':''].filter(Boolean);return `<tr><td>${esc(r.account)}<small>${esc(r.adset)}</small></td><td>${esc(r.ad)}</td><td>${esc(ds[0])} – ${esc(ds.at(-1))}<small>${ds.length} days</small></td><td>${fields.join(' / ')}</td><td>${esc(reportIssueLabel(g,'bookingRate'))}</td></tr>`;}).join('')}</tbody></table></div>${groups.length>100?'<p class="mini-note">First 100 ads shown. Narrow the center, campaign or search filter to inspect the remaining ads.</p>':''}</details>`;
+  if(!showGuide)return '<section class="notice"><b>Outcome matching issues</b><span>'+integer(groups.length)+' ads · '+integer(missing.length)+' daily rows</span><button class="text-button" data-view="issues">Review issues →</button></section>';
+  return '<div class="table-wrap"><table><thead><tr><th>Ad set / account</th><th>Ad</th><th>Affected dates</th><th>Missing fields</th><th>Reason</th><th>Action</th></tr></thead><tbody>'+groups.map(g=>{
+    const r=g.items[0],ds=[...g.days].sort(),fields=[g.leadRows<g.rows?'Leads':'',g.bookingRows<g.rows?'Booking':''].filter(Boolean);
+    return '<tr><td>'+esc(r.adset)+'<small>'+esc(r.brand)+' · '+esc(r.account)+'</small></td><td>'+esc(r.ad)+'</td><td>'+esc(ds[0])+(ds.length>1?' – '+esc(ds.at(-1)):'')+'</td><td>'+fields.join(' / ')+'</td><td>'+esc(reportIssueLabel(g,'bookingRate'))+'</td><td>'+outcomeHelp(g)+'</td></tr>';
+  }).join('')+'</tbody></table></div>';
 }
 function summaryAggregate(items){return ReportSummary.aggregate(items,reportSummaryIndex);}
 function centerSummaryMetricStrip(s){

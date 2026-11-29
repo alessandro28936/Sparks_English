@@ -296,3 +296,9 @@
  .meeting-ad-context>span:first-child{max-width:100%}
  .meeting-ad-context .account-badge{margin:2px 0 0}
 }
+body.assignment-view main>.filter-panel,.assignment-view #exportButton{display:none}
+.ops-help{min-width:11rem;max-width:34rem;white-space:normal}
+.ops-help summary,.report-audit summary{cursor:pointer}
+.ops-help ol,.report-audit ol{padding-inline-start:1.25rem;line-height:1.55}
+.ops-help li+li,.report-audit li+li{margin-top:.45rem}
+.ops-help code{overflow-wrap:anywhere}
