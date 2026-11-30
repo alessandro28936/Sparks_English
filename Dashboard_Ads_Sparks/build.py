@@ -7,6 +7,7 @@ shell = (root / 'src/shell.html').read_text(encoding='utf-8')
 for marker, source in [('/* STYLES */', 'styles.css'), ('/* ANALYTICS */', 'analytics.js'), ('/* APP */', 'app.js')]:
     content = (root / 'src' / source).read_text(encoding='utf-8')
     if source == 'styles.css':
+        content += '\n' + (root / 'src/trend-explorer.css').read_text(encoding='utf-8')
         content += '\n' + (root / 'src/center-map.css').read_text(encoding='utf-8')
         content += '\n' + (root / 'src/center-periods.css').read_text(encoding='utf-8')
     if source == 'app.js':
@@ -18,7 +19,7 @@ for marker, source in [('/* STYLES */', 'styles.css'), ('/* ANALYTICS */', 'anal
         content = content.replace('/* ASSIGNMENTS */', (root / 'src/assignment-queue.js').read_text(encoding='utf-8'))
         content = content.replace('/* ISSUE_HELP */', (root / 'src/issue-help.js').read_text(encoding='utf-8'))
         content = content.replace('/* WORK_SCOPE */', (root / 'src/work-scope.js').read_text(encoding='utf-8'))
-        content = content.replace('/* TIME_CHARTS */', (root / 'src/time-charts.js').read_text(encoding='utf-8'))
+        content = content.replace('/* TIME_CHARTS */', (root / 'src/time-charts.js').read_text(encoding='utf-8') + '\n' + (root / 'src/trend-explorer.js').read_text(encoding='utf-8'))
         content = content.replace('/* COMPARISON */', (root / 'src/comparison.js').read_text(encoding='utf-8'))
         content = content.replace('/* RULES */', (root / 'src/rules.js').read_text(encoding='utf-8'))
         content = content.replace('/* AD_PERIODS */', (root / 'src/ad-periods.js').read_text(encoding='utf-8'))

@@ -365,6 +365,65 @@ body.assignment-view main>.filter-panel,.assignment-view #exportButton{display:n
 }
 .issue-guide-links .text-button { padding: 4px 0; }
 
+/* Overview trend explorer */
+.trend-explorer{margin:12px 0 22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--white);overflow:hidden;color:var(--ink)}
+.tx-layout{display:grid;grid-template-columns:minmax(0,2.12fr) minmax(250px,1fr)}
+.trend-explorer .card{margin:0;padding:0;min-width:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.trend-explorer h3,.trend-explorer h4,.trend-explorer p{margin:0}
+.trend-explorer .tx-chart{padding:18px 22px 12px}
+.tx-heading,.tx-nav-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tx-chart .tx-heading{align-items:flex-start}
+.tx-heading small,.tx-diagnosis-heading small{font-size:10px;line-height:1.4;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#566f61}
+.tx-chart h3{font-size:clamp(21px,2vw,28px);letter-spacing:-.035em;line-height:1.15;margin:3px 0}
+.tx-basis,.tx-muted{font-size:12px;color:#5d6f65}
+.tx-metric-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px}
+.tx-heading label.tx-switch{display:inline-flex;align-items:center;flex-flow:row nowrap;gap:7px;padding:5px 0;font-size:12px;white-space:nowrap;color:var(--ink);cursor:pointer}
+.tx-switch input{appearance:none;display:inline-block;width:29px;height:17px;min-height:0;padding:2px;margin:0;flex:none;border:1px solid #9ba99e;border-radius:20px;background:#e8ece7;cursor:pointer}
+.tx-switch input:before{content:'';display:block;width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 2px #293c3240}
+.tx-switch input:checked{background:var(--green);border-color:var(--green)}
+.tx-switch input:checked:before{transform:translateX(11px)}
+.tx-legend{display:flex;align-items:center;flex-wrap:wrap;gap:3px 16px;margin:12px 0 4px;font-size:11px;font-variant-numeric:tabular-nums;color:#586a60}
+.tx-legend span{display:inline-flex;align-items:center;gap:5px}.tx-legend b{font-weight:650;color:var(--ink)}
+.tx-legend span:before{content:'';width:17px;border-top:3px solid var(--green)}
+.tx-legend .tx-prev:before{border-top:2px dashed #81938a}.tx-legend .tx-target:before{border-top:2px dotted #99712a}
+.tx-plot{position:relative}.tx-plot svg{display:block;width:100%;height:168px}
+.tx-plot svg text{fill:#53675d;font:11px 'DM Sans',sans-serif;font-variant-numeric:tabular-nums}
+.tx-rule{stroke:#dae4dc;stroke-dasharray:3 4}.tx-line{fill:none;stroke-width:2.8;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.tx-a{stroke:var(--green)}.tx-b{stroke:#82948a;stroke-dasharray:6 5;stroke-width:2}.tx-t{stroke:#99712a;stroke-dasharray:2 5;stroke-width:1.7}
+.tx-reference-dot{fill:white;stroke:#82948a}.tx-partial-dot{fill:#929e97}.tx-dot{fill:var(--green);stroke:white;stroke-width:1}.tx-anomaly-dot{fill:var(--amber)}
+.tx-hit{fill:transparent;cursor:crosshair}.tx-hit:hover,.tx-hit:focus-visible{fill:#497d5910;outline:none}
+.tx-tip{position:absolute;pointer-events:none;z-index:2;top:2px;right:8px;max-width:min(94%,320px);padding:10px 14px;border-radius:9px;background:var(--sidebar);color:white;white-space:pre-line;font-size:12px;line-height:1.55;box-shadow:0 3px 12px #14282024}
+.trend-explorer .tx-nav{padding:16px 14px;background:#f6f8f4;border-left:1px solid var(--line)}
+.tx-nav-heading{margin:0 7px 7px}.tx-nav-heading h3{font-size:14px;letter-spacing:-.02em}.tx-nav-heading small{color:#586c60;font-size:11px}
+.tx-nav button{display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(62px,auto);width:100%;align-items:center;gap:7px;padding:5px 9px;color:var(--ink);border:1px solid transparent;border-radius:7px;background:transparent;font-size:12px;line-height:1.35;text-align:left}
+.tx-nav button:hover{background:#eaf0e7}.tx-nav button[aria-pressed=true]{background:var(--green);color:white;font-weight:700}
+.tx-nav button svg{width:100%;height:16px;color:#829689}.tx-nav button path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tx-nav button b{justify-self:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tx-nav button[aria-pressed=true] svg{color:#d2e6cf}.tx-nav button[aria-pressed=true] b{color:white}
+.tx-nav button[aria-pressed=true] .tx-good{color:#d5f3b9}
+.tx-nav button[aria-pressed=true] .tx-bad{color:#ffd1c4}
+.tx-nav button[aria-pressed=true] .tx-warning{color:#ffe39b}
+.tx-good{color:#206743}.tx-bad{color:#ab4036}.tx-warning{color:#815813}.tx-neutral{color:#56655c}
+.trend-explorer .tx-diagnosis{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 16px;padding:12px 22px;background:#fbfcf8;border-top:1px solid var(--line)}
+.tx-diagnosis-heading,.tx-diagnosis>h3,.tx-source{grid-column:1}
+.tx-diagnosis h3{font-size:17px;line-height:1.35;letter-spacing:-.025em}.tx-source{font-size:12px;color:#4b6054}
+.tx-related{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px 0;grid-column:2;grid-row:2/4;color:#4b6054}
+.tx-related span{display:grid;padding:0 12px;border-left:1px solid #dae3d8;font-size:11px}.tx-related b{font-variant-numeric:tabular-nums;font-size:13px}
+.tx-drivers{grid-column:1/-1;margin-top:5px}.tx-drivers summary{width:fit-content;cursor:pointer;color:var(--green);font-weight:650;font-size:12px}
+.tx-driver-body{min-width:0}.tx-driver-body .tx-heading{border-top:1px solid var(--line);margin:10px 0 6px;padding-top:10px}.tx-heading select{width:auto;min-height:32px}
+.tx-scroll{overflow:auto}.tx-scroll table{width:100%;min-width:460px}.tx-scroll td,.tx-scroll th{text-align:right;padding:7px 10px}.tx-scroll td:first-child,.tx-scroll th:first-child{text-align:left}
+.tx-scroll td small{display:block}.tx-scroll td button{text-align:left;overflow-wrap:anywhere}.tx-driver-body>button,.tx-method{margin-top:8px}
+@media(max-width:1000px){.tx-nav button{grid-template-columns:minmax(0,1fr) 35px auto}.tx-layout{grid-template-columns:minmax(0,1.7fr) minmax(210px,1fr)}}
+@media(max-width:760px){
+  .tx-layout,.trend-explorer .tx-diagnosis{grid-template-columns:minmax(0,1fr)}
+  .trend-explorer .tx-chart,.trend-explorer .tx-diagnosis{padding:14px}
+  .trend-explorer .tx-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px;padding:10px 12px;border-left:0;border-top:1px solid var(--line)}
+  .tx-nav-heading{grid-column:1/-1}.tx-nav button{grid-template-columns:minmax(0,1fr) auto;min-height:32px;padding:4px 6px}
+  .tx-nav button svg,.tx-nav button i{display:none}.tx-related{grid-column:1;grid-row:auto;justify-content:flex-start;margin-top:4px}
+  .tx-related span:first-child{border-left:none;padding-left:0}.tx-drivers{margin-top:8px}.tx-legend{gap:2px 10px}
+}
+@media(prefers-reduced-motion:reduce){.tx-nav button,.tx-switch input{transition:none}}
+
 .center-world{position:relative;border:1px solid #c8dace;border-radius:22px;background:#f5f8f2;overflow:hidden;margin:8px 0 28px;box-shadow:0 16px 50px #234e3810;--good:#31855a;--watch:#b58919;--bad:#bf574b;--off:#7f8e87;--unknown:#718c82}.map-heading{padding:25px 28px 16px;display:flex;justify-content:space-between;gap:18px;align-items:center}.map-heading h2{font-size:27px;letter-spacing:-.8px;margin:5px 0 8px}.map-heading .eyebrow{font-size:9px;margin:0}.map-heading p{font-size:12px;color:#6e8278}.map-heading-actions{display:flex;gap:10px;flex-wrap:wrap}.map-navigation{display:flex;justify-content:space-between;padding:0 28px 14px;gap:10px}.map-zoom{display:flex;gap:8px;align-items:center;font-size:11px}.map-zoom button{border:1px solid #cfdbcf;background:white;border-radius:8px;min-width:32px;height:32px;color:#294f3d;padding:0 9px}.map-zoom button:disabled{opacity:.35}.map-viewport{background:radial-gradient(ellipse at 40% 20%,#f3f7ed,#e1ede8);overflow:auto;max-height:650px;scrollbar-width:thin}.map-scene{position:relative;min-width:700px;transition:width .35s ease;transform-origin:center;animation:map-enter .4s ease}.map-terrain{display:block;width:100%;height:auto}.map-island-label{fill:#597c6b;font-size:13px;letter-spacing:6px;font-weight:700}.map-ocean-label{fill:#8fa79e;font-size:10px;letter-spacing:6px}.map-region-pin{position:absolute;transform:translate(-50%,-88%);border:0;background:#fffffff0;border-radius:13px;padding:8px 14px;box-shadow:0 7px 0 #99b6a849,0 12px 24px #315e3d15;min-width:110px;color:#234b38;display:flex;flex-direction:column;align-items:center;transition:transform .18s}.map-region-pin:hover,.map-region-pin:focus-visible{transform:translate(-50%,-94%);outline:2px solid currentColor}.map-region-building{width:64px;height:65px;margin-top:-58px;filter:drop-shadow(0 4px 3px #26453925)}.map-region-pin strong{font-size:13px}.map-region-pin small{font-size:10px;color:#73867b;margin:4px 0}.map-region-pin>span:last-child{font-size:10px;color:#3e765b}.tone-good{color:var(--good,#31855a)}.tone-watch{color:var(--watch,#b58919)}.tone-bad{color:var(--bad,#bf574b)}.tone-off{color:var(--off,#7f8e87)}.tone-unknown{color:var(--unknown,#718c82)}.map-region-pin.tone-bad{border-bottom:3px solid #bf574b}.map-region-pin.tone-watch{border-bottom:3px solid #cba44b}.map-region-pin.tone-good{border-bottom:3px solid #438866}.local-scene{padding:90px 36px 40px;min-height:460px}.map-local-land{position:absolute;inset:30px;background:#d4e3b8;transform:skewY(-3deg);border-radius:70px 24px 50px 25px;box-shadow:0 22px 0 #97b697,0 28px 0 #719681}.map-street{position:absolute;background:#edf1d9;border:2px dashed #c1d0b5}.street-one{left:0;right:0;top:46%;height:23px}.street-two{top:0;bottom:0;left:48%;width:23px}.map-local-caption{position:absolute;top:20px;left:25px;transform:skewY(3deg);font-size:22px;font-weight:700;color:#4c7258}.map-local-caption small{font-size:10px;display:block;font-weight:400;margin-top:5px}.map-local-grid{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:35px 16px;align-items:stretch}.map-center-badge{position:relative;padding:10px 8px 10px;min-height:84px;background:#fffffff5;border:1px solid #dae6d5;border-bottom:5px solid currentColor;border-radius:12px;box-shadow:0 8px 0 #436e4d15;display:flex;align-items:center;gap:2px;transition:transform .2s}.map-center-badge:hover,.map-center-badge:focus-visible{transform:translateY(-7px);outline:2px solid currentColor;z-index:2}.map-block{width:38px;flex-shrink:0;display:block}.map-block svg{width:100%}.map-badge-text{min-width:0;text-align:left}.map-badge-text strong{font-size:12px;display:block}.map-badge-text small{font-size:9px;display:block;color:#5d7367;line-height:1.4;margin-top:3px;white-space:normal}.map-signal{position:absolute;width:9px;height:9px;border-radius:50%;background:currentColor;right:8px;top:8px}.tone-unknown .map-signal{background:white;border:1px dashed #718c82}.map-alert-count{position:absolute;top:-12px;left:8px;font-size:10px;border-radius:15px;background:#b64b40;color:white;padding:4px 7px;box-shadow:0 3px 5px #55302e20}.map-selected{animation:map-select .4s ease}.map-hover{position:absolute;bottom:110px;left:28px;right:28px;pointer-events:none;z-index:8;background:#173e32f5;border:1px solid #87ab91;border-radius:12px;padding:14px 18px;box-shadow:0 8px 26px #173e3230;color:white;max-width:540px}.map-hover b,.map-hover span,.map-hover small{display:block}.map-hover b{font-size:14px}.map-hover span{font-size:12px;margin:6px 0}.map-hover small{font-size:11px;color:#bfd1c4;line-height:1.6}.map-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:18px 28px;gap:12px;border-top:1px solid #dae4d8}.map-footer>small{font-size:10px;color:#8a9c91}.map-legend{display:flex;flex-wrap:wrap;gap:13px;font-size:11px;color:#597463}.map-legend span:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--good);margin-right:5px}.map-legend .watch:before{background:var(--watch)}.map-legend .bad:before{background:var(--bad)}.map-legend .off:before{background:var(--off)}.map-legend .unknown:before{background:white;border:1px dashed #718c82}.map-unmapped,.map-method{padding:12px 28px;border-top:1px solid #dce5d7;font-size:11px;color:#748878}.map-unmapped summary,.map-method summary{cursor:pointer}.map-unmapped>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.map-unmapped button{background:white;border:1px solid #d8e1d4;border-radius:7px;padding:8px;font-size:11px}.map-method p{line-height:1.8;margin-top:10px}.map-alert-tray{padding:18px 28px;border-top:1px solid #dce5d7;max-height:340px;overflow:auto}.map-alert-tray h3{font-size:14px;margin-bottom:10px}.map-alert-tray button{display:flex;gap:16px;align-items:center;text-align:left;width:100%;border:0;border-bottom:1px solid #e1e7dc;padding:12px;background:white;color:#315e45}.map-alert-tray button>span:nth-child(2){flex:1;overflow-wrap:anywhere;font-size:12px}.map-alert-tray small{display:block;font-size:11px;color:#ae584e;margin-top:5px}.map-support-grid{grid-template-columns:1fr 1fr}
 #centerMapDialog{max-width:1420px;width:calc(100% - 40px);padding:0;max-height:92dvh;overflow:auto;animation:map-enter .25s ease}.map-detail-header{display:flex;justify-content:space-between;gap:20px;padding:28px 30px 20px;background:#f5f8f1}.map-detail-header h2{font-size:27px;margin:8px 0}.map-detail-header p{font-size:13px;margin:5px 0}.map-detail-header small{font-size:11px;color:#6c8172}.map-detail-tabs{display:flex;position:sticky;top:0;z-index:10;background:white!important;border-bottom:1px solid #dce5d7;border-radius:0;padding:12px 30px;margin:0}.map-detail-tabs button{font-size:12px!important}.map-detail-tabs button span{display:inline}#mapDetailBody{padding:24px 30px}.map-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.map-metrics>div{border:1px solid #dce5d7;border-radius:10px;padding:18px}.map-metrics>div>span{display:block;font-size:11px;color:#6c8172}.map-metrics b{font-size:23px;display:block;margin-top:8px}.map-detail-columns{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:25px}.map-detail-columns h3{font-size:17px;margin-bottom:16px}.map-detail-columns h3 small{font-size:10px;color:#7e9183;margin-left:8px}.map-address{padding:16px 0;border-bottom:1px solid #e0e8dc;font-size:13px}.map-address p{font-size:12px;color:#6c8172;line-height:1.7;margin:8px 0}.map-address a{font-size:11px;color:#36735b}.map-detail-alert{width:100%;padding:15px;background:#fff8ee;border:1px solid #ebddcc;border-radius:8px;text-align:left;margin:6px 0}.map-detail-alert b,.map-detail-alert span,.map-detail-alert small{display:block;overflow-wrap:anywhere}.map-detail-alert b{font-size:12px;color:#385946}.map-detail-alert span{font-size:12px;color:#ad6251;margin:7px 0}.map-detail-alert small{font-size:10px;color:#8a998d}.map-week-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}.map-week-controls .scope-switch{flex-wrap:wrap}.map-state{font-size:12px}.map-detail-tabs .selected{background:#edf3e9}#centerMapDialog .adset-performance{margin-bottom:0}
 @keyframes map-enter{from{opacity:.3;transform:translateY(12px) scale(.99)}to{opacity:1;transform:none}}@keyframes map-select{50%{transform:translateY(-8px) scale(1.04)}}
@@ -1047,7 +1106,7 @@ const PeriodLearning=(()=>{
 })();
 function trendHistoryRows(){
   const center=$('centerFilter').value,obj=$('objectiveFilter').value,type=$('resultFilter').value,role=$('roleFilter').value,brand=$('brandFilter').value,q=$('searchFilter').value.toLowerCase().trim(),msg=$('messageFilter').value;
-  return rows.filter(r=>accountMatches(r)&&r.day&&workspaceMatches(r)&&campaignMatches(r)&&(center==='ALL'||r.center===center)&&objectiveMatches(r,obj)&&(type==='ALL'||r.resultType===type)&&(role==='ALL'||r.role===role)&&(brand==='ALL'||r.brand===brand)&&(msg==='ALL'||(msg==='MISSING'?!r.message:r.message===msg))&&(!q||`${r.ad} ${r.adCode} ${r.adset} ${r.campaign}`.toLowerCase().includes(q)));
+  return rows.filter(r=>accountMatches(r)&&r.day&&workspaceMatches(r)&&campaignMatches(r)&&(center==='ALL'||r.center===center)&&objectiveMatches(r,obj)&&(type==='ALL'||r.resultType===type)&&(role==='ALL'||r.role===role)&&(brand==='ALL'||r.brand===brand)&&(msg==='ALL'||(msg==='MISSING'?!r.message:r.message===msg))&&(!q||`${r.ad} ${(r.combinedNames||[]).join(' ')} ${r.adCode} ${r.adset} ${r.campaign}`.toLowerCase().includes(q)));
 }
 function renderPeriodValues(series,total,mixed,items=selected,chosenMetrics=null,title='Performance by period'){
   const availableMetrics=chosenMetrics||[{key:'spend',label:'Spend',format:money},...TREND_METRICS],metrics=availableMetrics.filter(m=>periodMetricGroup==='all'||PERIOD_METRIC_GROUPS[periodMetricGroup]?.includes(m.key)),contexts=new Set(items.map(resultContext)),history=trendHistoryRows().filter(r=>contexts.has(resultContext(r))),latest=history.reduce((v,r)=>r.day>v?r.day:v,'');
@@ -1076,36 +1135,12 @@ function trendValue(s,key,mixed=false){
   if(!s.rows||contextSensitive(key)&&mixed)return null;
   return overviewReading(s,key).value;
 }
-function metricChart(series,metric,mixed){
-  const values=series.map(s=>mixed&&['results','cpr','leadRate'].includes(metric.key)?null:overviewReading(s,metric.key).value);
-  if(!values.some(v=>v!==null))return `<div class="chart-empty">${mixed&&['cpr','results','leadRate'].includes(metric.key)?'Pilih brand, objective dan jenis Results yang sebanding.':'Belum ada nilai yang dapat dihitung pada periode ini.'}</div>`;
-  const w=430,h=178,left=65,right=14,top=24,bottom=28,max=Math.max(1,...values.filter(v=>v!==null),metric.key==='cpr'?config.target:0)*1.15;
-  const x=i=>series.length===1?(left+w-right)/2:left+i*(w-left-right)/(series.length-1),y=v=>h-bottom-v/max*(h-top-bottom);
-  const compact=v=>metric.format===percent?percent(v):metric.format===money?'Rp'+new Intl.NumberFormat('id-ID',{notation:'compact',maximumFractionDigits:1}).format(v):new Intl.NumberFormat('id-ID',{notation:'compact',maximumFractionDigits:1}).format(v);
-  let path='',pen=false;values.forEach((v,i)=>{if(v===null){pen=false;return;}path+=`${pen?' L':' M'} ${x(i)} ${y(v)}`;pen=true;});
-  const ticks=[0,max/2,max];
-  return `<svg class="metric-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Tren ${metric.label} ${GRAINS[chartGrain]}">
-    ${ticks.map(v=>`<line x1="${left}" x2="${w-right}" y1="${y(v)}" y2="${y(v)}" stroke="#ecf0e6"/><text x="${left-8}" y="${y(v)+3}" text-anchor="end" fill="#8b9780" font-size="9">${compact(v)}</text>`).join('')}
-    ${metric.key==='cpr'?`<line x1="${left}" x2="${w-right}" y1="${y(config.target)}" y2="${y(config.target)}" stroke="#b59a6b" stroke-dasharray="4 4"/><text x="${w-right}" y="${y(config.target)-5}" text-anchor="end" fill="#9a865f" font-size="8">Target ${money(config.target)}</text>`:''}
-    <path d="${path}" fill="none" stroke="${metric.color}" stroke-width="2.5" stroke-linejoin="round"/>
-    ${values.map((v,i)=>v===null?'':`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${overviewReading(series[i],metric.key).partial?'#94aaa1':metric.key==='bookingRate'?`var(--booking-${CostTargets.bookingRateTier(v)})`:metric.key==='leadRate'&&v<80?'#bf554b':metric.color}"><title>${esc(periodText(series[i]))}${series[i].partial?' · period clipped by date range':''}: ${metric.label} ${metric.format(v)}${series[i].coverage?.[metric.key]?.rows<series[i].rows?' · '+esc(overviewReading(series[i],metric.key).note):''}</title></circle>`).join('')}
-    <text x="${left}" y="${h-6}" fill="#8b9780" font-size="9">${esc(series[0].start)}</text>${series.length>1?`<text x="${w-right}" y="${h-6}" text-anchor="end" fill="#8b9780" font-size="9">${esc(series.at(-1).end)}</text>`:''}
-  </svg>`;
-}
-function contextPanels(panels){return (panels[0]||'')+(panels.length>1?`<details class="more-result-contexts"><summary>More result contexts (${panels.length-1})</summary>${panels.slice(1).join('')}</details>`:'');}
 function renderTrends(){
   const series=overviewPeriods(selected),total=summaryAggregate(selected),contexts=overviewGroups(selected,'results'),mixed=contexts.length>1;
   if(!series.length)return '';
-  const charts=TREND_METRICS.map(metric=>{
-    const groups=overviewGroups(selected,metric.key);
-    return `<section class="card trend-card" data-metric="${metric.key}"><div class="card-heading"><div><h2 title="${esc(metric.hint)}">${metric.label}</h2></div><span class="pill">${GRAINS[chartGrain]}</span></div><div class="card-body">${contextPanels(groups.map(g=>{
-      const points=overviewPeriods(g.items),hasPartial=points.some(p=>overviewReading(p,metric.key).partial);
-      return `<div class="trend-context">${groups.length>1?`<h3>${esc(contextLabel(g.items[0]))}</h3>`:''}${metricChart(points,metric,false)}</div>`;
-    }))}</div></section>`;
-  }).join('');
   const common=[{key:'spend',label:'Spend',format:money},...TREND_METRICS.filter(m=>!contextSensitive(m.key))];
   const tables=mixed?renderPeriodValues(series,total,false,selected,common)+`<div class="period-contexts">${contexts.map((g,i)=>{const table=renderPeriodValues(overviewPeriods(g.items),summaryAggregate(g.items),false,g.items,TREND_METRICS.filter(m=>contextSensitive(m.key)),'Results breakdown / '+contextLabel(g.items[0]));return i?table.replace(' open><summary>','><summary>'):table;}).join('')}</div>`:renderPeriodValues(series,total,false);
-  return section('Main metric trends','',grainControl('chart',chartGrain))+`<div class="trend-grid">${charts}</div>${tables}`;
+  return section('Main metric trends','',grainControl('chart',chartGrain))+`${TrendExplorer.render(series)}${tables}`;
 }
 
 function periodCoveragePanel(series){
@@ -1113,6 +1148,289 @@ function periodCoveragePanel(series){
   if(!missing.length)return '';
   return `<details class="period-coverage"><summary>* Data coverage · ${missing.length} periods</summary><p>A marked value uses the available reports only. Changes involving incomplete reports stay unscored. Combined content with a complete shared report is counted once and can be compared normally.</p><table><thead><tr><th>Period</th><th>Leads coverage</th><th>Booking coverage</th></tr></thead><tbody>${missing.map(s=>`<tr><td>${esc(s.start)} – ${esc(s.end)}</td><td>${s.leadRows} / ${s.rows} rows</td><td>${s.bookingRows} / ${s.rows} rows</td></tr>`).join('')}</tbody></table></details>`;
 }
+
+/* Period totals and matched ratios come from the same report index as Overview. */
+const TrendExplorer = (() => {
+  const metrics = TREND_METRICS;
+  const fractions = {cpr:['spend','results'], cpl:['spend','leads'], cpb:['spend','booking'], leadRate:['leads','results'], bookingRate:['booking','leads']};
+  const related = {results:['spend','cpr'], leads:['results','leadRate','cpl'], booking:['leads','bookingRate','cpb'], cpr:['spend','results'], cpl:['spend','leads','leadRate'], cpb:['spend','booking','bookingRate','leadRate'], leadRate:['results','leads','cpl'], bookingRate:['leads','booking','cpb']};
+  const meta = key => metrics.find(m=>m.key===key) || {label:'Spend',format:money};
+  const rate = key => key==='leadRate'||key==='bookingRate';
+  const signed = (value,format) => (value>0?'+':value<0?'−':'')+format(Math.abs(value));
+  const dates = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  const range = days => days.length?dates.formatRange(new Date(days[0]+'T00:00:00Z'),new Date(days.at(-1)+'T00:00:00Z')):'Unavailable';
+  let key='leads', group='center', showPrevious=true, expanded=false, model, drivers=[];
+
+  function indexDays(items){
+    const index=new Map();
+    for(const r of items){if(!index.has(r.day))index.set(r.day,[]);index.get(r.day).push(r);}
+    return index;
+  }
+  function previousDay(day,grain,days,months){
+    if(grain!=='monthly')return PeriodLearning.shift(day,grain==='weekly'?-7*Math.ceil(days/7):-days);
+    const d=new Date(day+'T00:00:00Z'), date=d.getUTCDate();
+    d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-months);d.setUTCDate(date);
+    return d.getUTCDate()===date?d.toISOString().slice(0,10):null;
+  }
+  function pair(current,previous,days,refs){
+    const now=summaryAggregate(current),before=summaryAggregate(previous);
+    const contexts=new Set([...current,...previous].map(resultContext));
+    return {now,before,current,previous,days,refs,mixed:contexts.size>1||now.mixed||before.mixed,
+      complete:days.length>0&&refs.length===days.length&&now.days.size===days.length&&before.days.size===refs.length};
+  }
+  function build(series,history,grain){
+    const first=series[0].start,last=series.at(-1).end,length=PeriodLearning.dayCount(first,last);
+    const months=(Number(last.slice(0,4))-Number(first.slice(0,4)))*12+Number(last.slice(5,7))-Number(first.slice(5,7))+1;
+    const prior=indexDays(history);
+    let omitted=0;
+    const points=series.map(s=>{
+      const days=[],refs=[];
+      for(let d=s.start;d<=s.end;d=PeriodLearning.shift(d,1)){
+        const previous=previousDay(d,grain,length,months);
+        if(!previous){omitted++;continue;}
+        days.push(d);refs.push(previous);
+      }
+      const included=new Set(days);
+      return {...pair(s.items.filter(r=>included.has(r.day)),refs.flatMap(day=>prior.get(day)||[]),days,refs),start:s.start};
+    });
+    const all=pair(points.flatMap(p=>p.current),points.flatMap(p=>p.previous),points.flatMap(p=>p.days),points.flatMap(p=>p.refs));
+    return {points,all,omitted,rankings:new Map(),mixedCurrent:new Set(all.current.map(resultContext)).size>1};
+  }
+  function reading(s,k){
+    if(contextSensitive(k)&&s.mixed)return {value:null,note:'Select one Results context.'};
+    return overviewReading(s,k);
+  }
+  function change(p,k){
+    const a=reading(p.now,k),b=reading(p.before,k);
+    const unavailable=(note,tone='neutral')=>({text:'—',tone,note,valid:false});
+    if(contextSensitive(k)&&p.mixed)return unavailable('Select one brand, objective and Results type to compare.');
+    if(k==='leadRate'&&(a.value>100||b.value>100))return unavailable('Results → Leads exceeds 100%. Check outcome attribution.','warning');
+    if(a.partial||b.partial)return unavailable(a.note||b.note||'Incomplete outcome coverage.');
+    if(!p.complete)return unavailable('Some dates have no matching day or no delivery data.');
+    if(!Number.isFinite(a.value)||!Number.isFinite(b.value))return unavailable('No reported value or zero denominator.');
+    const diff=a.value-b.value, tone=Math.abs(diff)<1e-9||k==='spend'?'neutral':(k.startsWith('cp')?diff<0:diff>0)?'good':'bad';
+    const text=rate(k)?signed(diff,decimal)+' pp':b.value?signed(diff/b.value*100,percent):diff?'From 0':'0%';
+    return {text,tone,note:'',valid:true,diff};
+  }
+  function groups(items,dimension){
+    const map=new Map();
+    for(const r of items){
+      const fields=dimension==='center'?[r.center]:dimension==='campaign'?[r.brand,accountName(r),r.campaign]:[r.brand,accountName(r),r.campaign,r.adset];
+      const id=JSON.stringify(fields);
+      if(!map.has(id))map.set(id,{fields,items:[]});
+      map.get(id).items.push(r);
+    }
+    return map;
+  }
+  function attribution(p,k,dimension){
+    const delta=change(p,k);
+    if(!delta.valid)return {reason:delta.note,rows:[]};
+    const current=groups(p.current,dimension),previous=groups(p.previous,dimension),parts=fractions[k];
+    const rows=[];let sum=0;
+    for(const id of new Set([...current.keys(),...previous.keys()])){
+      const c=current.get(id),b=previous.get(id),now=summaryAggregate(c?.items||[]),before=summaryAggregate(b?.items||[]);
+      const components=parts||[k];
+      if(k==='leadRate'&&(now.leadRate>100||before.leadRate>100)){
+        return {reason:'Results → Leads exceeds 100% in '+(c||b).fields.at(-1)+'. Check outcome attribution before ranking.',rows:[]};
+      }
+      if([now,before].some(s=>s.rows&&components.some(v=>reading(s,v).partial))){
+        return {reason:'Some outcomes are shared across groups. Try a broader grouping.',rows:[]};
+      }
+      let impact=now[k]-before[k];
+      if(parts){
+        const [num,den]=parts,baseRate=p.before[num]/p.before[den];
+        impact=((now[num]-before[num])-baseRate*(now[den]-before[den]))/p.now[den]*(rate(k)?100:1);
+      }
+      if(!Number.isFinite(impact))return {reason:'Group outcomes cannot be reconciled.',rows:[]};
+      sum+=impact;
+      if(Math.abs(impact)>1e-9)rows.push({fields:(c||b).fields,now:reading(now,k).value,before:reading(before,k).value,impact,ref:(c||b).items[0]});
+    }
+    if(Math.abs(sum-delta.diff)>1e-7*Math.max(1,Math.abs(delta.diff)))return {reason:'Group totals do not reconcile with the selected scope.',rows:[]};
+    return {rows:rows.sort((a,b)=>Math.abs(b.impact)-Math.abs(a.impact)),reason:''};
+  }
+  function target(p,k){
+    const official=k==='leadRate'?80:k==='bookingRate'?20:CostTargets.limit(k,config);
+    if(official)return official;
+    // Explorer covers all contexts included by the dashboard filters.
+    const planned=ScorecardTargets.target(p.days,k,$('brandFilter').value,ScorecardTargets.scopeKey('ALL'));
+    return Number.isFinite(planned)&&planned>0?planned:null;
+  }
+  function graph(points,m){
+    const vals=points.map(p=>{
+      const a=reading(p.now,key),b=reading(p.before,key),d=change(p,key);
+      const actual=contextSensitive(key)&&model.mixedCurrent?null:a.value;
+      const previous=p.complete&&!(contextSensitive(key)&&model.all.mixed)?b.value:null;
+      const goal=target(p,key);
+      return {a:actual,b:previous,t:goal,partial:a.partial||p.now.days.size!==p.days.length,
+        info:[range(p.days)+' · '+m.format(actual),a.note,p.now.days.size!==p.days.length?'Delivery dates are incomplete.':'',showPrevious?'Previous · '+range(p.refs)+' · '+m.format(previous):'',showPrevious?(d.note||'Change '+d.text):'',b.partial&&showPrevious?b.note:'',goal!==null?'Target · '+m.format(goal):''].filter(Boolean).join('\n')};
+    });
+    const hasTarget=vals.some(v=>v.t!==null),hasPrevious=vals.some(v=>v.b!==null);
+    const flatTarget=hasTarget&&vals.every(v=>v.t===vals[0].t);
+    const legend=`<div class="tx-legend">
+      <span><b>Current</b> ${esc(range(model.all.days))}</span>
+      ${showPrevious?'<span class="tx-prev"><b>Previous</b> '+esc(range(model.all.refs))+'</span>':''}
+      ${hasTarget?'<span class="tx-target"><b>Target</b> '+(flatTarget?m.format(vals[0].t):'')+'</span>':''}</div>`;
+    if(!vals.some(v=>v.a!==null||showPrevious&&v.b!==null))return legend+'<div class="chart-empty">'+(contextSensitive(key)&&model.all.mixed?'Select one brand, objective and Results type in Filters.':'No reported value for this metric in the selected periods.')+'</div>';
+    const w=Math.max(260,Math.round(document.querySelector('#trendExplorer .tx-plot')?.clientWidth||620)),h=168,left=w<420?48:60,right=w<420?16:24,top=14,bottom=140;
+    const peak=Math.max(1,...vals.flatMap(v=>[v.a||0,showPrevious?v.b||0:0,v.t||0]));
+    const magnitude=10**Math.floor(Math.log10(peak/3));
+    const step=[1,2,2.5,5,10].map(n=>n*magnitude).find(n=>n>=peak/3);
+    const tick=fractions[key]?step:Math.max(1,Math.ceil(step));
+    const max=Math.ceil(peak/tick)*tick;
+    const levels=Array.from({length:Math.round(max/tick)+1},(_,i)=>i*tick);
+    const x=i=>vals.length===1?(w+left-right)/2:left+(w-left-right)*i/(vals.length-1),y=v=>bottom-v/max*(bottom-top);
+    const label=v=>rate(key)?decimal(v)+'%':(m.format===money?'Rp':'')+new Intl.NumberFormat('id-ID',{notation:'compact',maximumFractionDigits:1}).format(v);
+    const axis=levels.map(value=>'<line class="tx-rule" x1="'+left+'" x2="'+(w-right)+'" y1="'+y(value)+'" y2="'+y(value)+'"/><text x="'+(left-8)+'" y="'+(y(value)+4)+'" text-anchor="end">'+label(value)+'</text>').join('');
+    function line(field){
+      let continuous=false,d='';
+      for(const [i,v] of vals.entries()){
+        if(!Number.isFinite(v[field])){continuous=false;continue;}
+        d+=(continuous?' L':' M')+x(i)+' '+y(v[field]);continuous=true;
+      }
+      if(vals.length===1&&vals[0][field]!=null)d='M'+(x(0)-12)+' '+y(vals[0][field])+'h24';
+      return '<path class="tx-line tx-'+field+'" d="'+d+'"/>';
+    }
+    // Each contiguous segment closes separately to preserve gaps in coverage.
+    let fill='',segment='';
+    vals.forEach((v,i)=>{
+      if(v.a===null)return;
+      segment+=(segment?' L':'M'+x(i)+' '+bottom+' L')+x(i)+' '+y(v.a);
+      if(vals[i+1]?.a==null){fill+=segment+' L'+x(i)+' '+bottom+' Z ';segment='';}
+    });
+    const area='<defs><linearGradient id="txWash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#5e9d77" stop-opacity=".22"/><stop offset="1" stop-color="#5e9d77" stop-opacity=".02"/></linearGradient></defs><path d="'+fill+'" fill="url(#txWash)"/>';
+    const spots=vals.map((v,i)=>{
+      const leftEdge=i?(x(i-1)+x(i))/2:left-4,rightEdge=i+1<vals.length?(x(i)+x(i+1))/2:w-right+4;
+      const dot=(n,cls)=>n===null?'':'<circle class="'+cls+'" cx="'+x(i)+'" cy="'+y(n)+'" r="'+(vals.length>70?1.5:3)+'"/>';
+      const tone=v.partial?'tx-partial-dot':key==='leadRate'&&v.a>100?'tx-anomaly-dot':'tx-dot';
+      return (showPrevious?dot(v.b,'tx-reference-dot'):'')+dot(v.a,tone)+'<rect class="tx-hit" tabindex="0" role="img" aria-label="'+esc(v.info)+'" data-tx-tip="'+esc(v.info)+'" x="'+leftEdge+'" y="0" width="'+(rightEdge-leftEdge)+'" height="'+bottom+'"/>';
+    }).join('');
+    const tickCount=Math.min(vals.length,w<450?3:7);
+    const ticks=Array.from({length:tickCount},(_,i)=>Math.round(i*(vals.length-1)/Math.max(1,tickCount-1))).map(i=>{
+      const d=points[i].start,label=new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',chartGrain==='monthly'?{month:'short',year:'numeric',timeZone:'UTC'}:{day:'numeric',month:'short',timeZone:'UTC'});
+      return '<text x="'+x(i)+'" y="161" text-anchor="'+(vals.length===1?'middle':i===0?'start':i===vals.length-1?'end':'middle')+'">'+esc(label)+'</text>';
+    }).join('');
+    return legend+'<div class="tx-plot"><svg viewBox="0 0 '+w+' '+h+'" aria-label="'+esc(m.label+' trend')+'">'+area+axis+(hasTarget?line('t'):'')+(showPrevious?line('b'):'')+line('a')+spots+ticks+'</svg><output class="tx-tip" hidden></output></div>'+(showPrevious&&!hasPrevious?'<small class="tx-muted">No comparable previous points.</small>':'');
+  }
+  function ranking(p){
+    const id=key+'|'+group;
+    if(!model.rankings.has(id))model.rankings.set(id,attribution(p,key,group));
+    return model.rankings.get(id);
+  }
+  function contributors(p){
+    const result=ranking(p);
+    drivers=result.rows;
+    const beneficial=r=>key.startsWith('cp')?r.impact<0:r.impact>0;
+    const visible=expanded?drivers:[...drivers.filter(beneficial).slice(0,3),...drivers.filter(r=>!beneficial(r)).slice(0,3)];
+    const impactFormat=rate(key)?n=>decimal(n)+' pp':meta(key).format;
+    const heading='<div class="tx-heading"><h4>Performance contributors</h4><select id="txGroup" aria-label="Group contributors">'+[['center','Center'],['campaign','Campaign'],['adset','Ad set']].map(([k,l])=>'<option value="'+k+'" '+(k===group?'selected':'')+'>'+l+'</option>').join('')+'</select></div>';
+    if(!visible.length)return heading+'<p class="tx-muted">'+esc(result.reason||'No group changed this metric.')+'</p>';
+    const method=fractions[key]?'Impact combines the change in each group’s numerator and denominator, using the previous overall rate and the current overall denominator.':'Impact is the group’s change in reported outcomes.';
+    return heading+'<div class="tx-scroll"><table><thead><tr><th>'+({center:'Center',campaign:'Campaign',adset:'Ad set'}[group])+'</th><th>Current</th><th>Previous</th><th>Impact on change</th></tr></thead><tbody>'+visible.map(r=>'<tr><td><button class="text-button" data-tx-driver="'+drivers.indexOf(r)+'">'+esc(r.fields.at(-1)||'Unknown')+' ↗</button>'+(group==='center'?'':'<small>'+esc(r.fields.slice(0,-1).join(' · '))+'</small>')+'</td><td>'+meta(key).format(r.now)+'</td><td>'+meta(key).format(r.before)+'</td><td class="tx-'+(beneficial(r)?'good':'bad')+'">'+signed(r.impact,impactFormat)+'</td></tr>').join('')+'</tbody></table></div>'+(drivers.length>visible.length||expanded?'<button class="text-button" data-tx-all>'+ (expanded?'Show fewer':'View all contributors ('+drivers.length+')')+'</button>':'')+'<details class="tx-method"><summary>How impact is calculated</summary><p>'+method+' Group impacts add up to the overall change before rounding.</p></details>';
+  }
+  function spark(values){
+    const available=values.filter(Number.isFinite);
+    if(available.length<2)return '<i aria-hidden="true"></i>';
+    const min=Math.min(...available),max=Math.max(...available);
+    let path='',drawing=false;
+    values.forEach((v,i)=>{
+      if(!Number.isFinite(v)){drawing=false;return;}
+      const y=max===min?9:16-(v-min)/(max-min)*14;
+      path+=(drawing?'L':'M')+(1+54*i/(values.length-1)).toFixed(1)+' '+y.toFixed(1);
+      drawing=true;
+    });
+    return '<svg viewBox="0 0 56 18" aria-hidden="true"><path d="'+path+'"/></svg>';
+  }
+  function panel(){
+    const p=model.all,m=meta(key),d=change(p,key);
+    const nav=metrics.map(item=>{
+      const delta=change(p,item.key);
+      const values=model.points.map(pt=>{
+        if(contextSensitive(item.key)&&model.mixedCurrent)return null;
+        const v=reading(pt.now,item.key);
+        return v.partial||pt.now.days.size!==pt.days.length?null:v.value;
+      });
+      return `<button data-tx-key="${item.key}" aria-pressed="${key===item.key}" title="${esc(delta.note||'Change vs previous period')}">
+        <span>${item.label.replace(' (%)','')}</span>${spark(values)}<b class="tx-${delta.tone}">${delta.tone==='warning'?'Check':delta.text}</b></button>`;
+    }).join('');
+    const details=related[key].map(k=>{const delta=change(p,k);return '<span title="'+esc(delta.note)+'">'+meta(k).label.replace(' (%)','')+' <b class="tx-'+delta.tone+'">'+delta.text+'</b></span>';}).join('');
+    const current=reading(p.now,key),previous=reading(p.before,key);
+    const coveragePending=!d.valid&&(current.partial||previous.partial)&&d.tone!=='warning';
+    const headline=coveragePending?m.label.replace(' (%)','')+' comparison pending':d.valid?m.label.replace(' (%)','')+(d.diff>0?' increased':d.diff<0?' decreased':' was unchanged')+(d.diff?' · '+d.text:''):d.note;
+    const lead=ranking(p).rows[0],impactFormat=rate(key)?n=>decimal(n)+' pp':m.format;
+    const coverage=[['Current',current],['Previous',previous]].filter(([,v])=>v.partial)
+      .map(([period,v])=>period+' '+integer(v.coverage.rows)+'/'+integer(v.coverage.totalRows)).join(' · ');
+    const source=coveragePending?'<p class="tx-source">Outcome rows matched · '+coverage+
+      ' <button class="text-button" data-view="issues">Review data issues ↗</button></p>':
+      lead?'<p class="tx-source"><b>'+esc(lead.fields.at(-1))+'</b> had the largest impact on '+m.label.replace(' (%)','')+' ('+signed(lead.impact,impactFormat)+').</p>':'';
+    const calendar=model.omitted?'<small class="tx-muted">'+model.omitted+' calendar date(s) omitted because the comparison month has no matching date.</small>':'';
+    const basis=fractions[key]?m.hint:'Total per '+({daily:'day',weekly:'week',monthly:'month'}[chartGrain]);
+    return `<div class="tx-layout">
+      <section class="card tx-chart" aria-label="Trend Explorer">
+        <div class="tx-heading"><div><small>Trend Explorer</small><div class="tx-metric-title"><h3>${m.label}</h3><span class="tx-basis">${esc(basis)}</span></div></div>
+          <label class="tx-switch"><input type="checkbox" role="switch" id="txPrevious" ${showPrevious?'checked':''}> Compare previous</label></div>
+        ${calendar}${graph(model.points,m)}
+      </section>
+      <section class="card tx-nav" role="group" aria-label="Metric Navigator"><div class="tx-nav-heading"><h3>Metric Navigator</h3><small>vs previous</small></div>${nav}</section>
+    </div>
+    <section class="card tx-diagnosis"><div class="tx-diagnosis-heading"><small>Performance Diagnosis</small></div>
+      <h3 class="tx-${d.tone}">${esc(headline)}</h3>${source}<div class="tx-related">${details}</div>
+      <details class="tx-drivers" ${model.detailsOpen?'open':''}><summary>Explore contributors</summary>
+        <div class="tx-driver-body">${model.detailsOpen?contributors(p):''}</div>
+      </details>
+    </section>`;
+  }
+  function refresh(focus){
+    const host=$('trendExplorer');if(!host||!model)return;
+    model.detailsOpen=!!host.querySelector('.tx-drivers[open]');host.innerHTML=panel();
+    observePlot();
+    if(focus)host.querySelector(focus)?.focus({preventScroll:true});
+  }
+  document.addEventListener('toggle',e=>{
+    if(!e.target.matches?.('#trendExplorer .tx-drivers')||!e.target.isConnected)return;
+    const body=e.target.querySelector('.tx-driver-body');
+    if(e.target.open&&!body.hasChildNodes())body.innerHTML=contributors(model.all);
+  },true);
+  document.addEventListener('change',e=>{
+    if(e.target.id==='txPrevious'){showPrevious=e.target.checked;refresh('#txPrevious');}
+    if(e.target.id==='txGroup'){group=e.target.value;expanded=false;refresh('#txGroup');}
+  });
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('#trendExplorer button');if(!b)return;
+    if(b.dataset.txKey){key=b.dataset.txKey;expanded=false;refresh('[data-tx-key="'+key+'"]');}
+    if(b.hasAttribute('data-tx-all')){expanded=!expanded;refresh('[data-tx-all]');}
+    if(b.hasAttribute('data-tx-driver')){
+      const r=drivers[Number(b.dataset.txDriver)].ref;
+      if(group==='center')$('centerFilter').value=r.center;
+      else {
+        $('brandFilter').value=r.brand;$('accountFilter').value=accountName(r);updateOptions();$('campaignFilter').value=r.campaign;
+        if(group==='adset'){$('centerFilter').value=r.center;$('searchFilter').value=r.adset;}
+      }
+      navigate('creatives');
+    }
+  });
+  function tooltip(e){
+    const tip=e.target.closest?.('[data-tx-tip]');if(!tip)return;
+    const output=tip.closest('.tx-plot').querySelector('output');
+    output.textContent=tip.dataset.txTip;output.hidden=e.type==='pointerout'||e.type==='focusout';
+  }
+  for(const type of ['pointerover','pointerout','focusin','focusout','click'])document.addEventListener(type,tooltip);
+  const plotResize=new ResizeObserver(entries=>{
+    for(const {target:plot,contentRect} of entries){
+      if(!plot.isConnected||!model)continue;
+      const svg=plot.querySelector('svg');
+      if(!svg||Math.abs(svg.viewBox.baseVal.width-Math.max(260,contentRect.width))<2)continue;
+      const holder=document.createElement('div');holder.innerHTML=graph(model.points,meta(key));
+      const resized=holder.querySelector('svg');if(resized)svg.replaceWith(resized);
+    }
+  });
+  function observePlot(){plotResize.disconnect();const plot=document.querySelector('#trendExplorer .tx-plot');if(plot)plotResize.observe(plot);}
+  function render(series){
+    model=build(series,trendHistoryRows(),chartGrain);expanded=false;
+    requestAnimationFrame(observePlot);
+    return '<div id="trendExplorer" class="trend-explorer">'+panel()+'</div>';
+  }
+  return {render,build,change,attribution,previousDay};
+})();
 
 /* Weekday scorecards: never average cost ratios or invent missing daily reports. */
 function scorecardAggregate(items){
@@ -1247,7 +1565,7 @@ const ScorecardTargets=(()=>{
   const storage='sparks-scorecard-targets-v1',fields=['spend','results','leads','booking'];
   let plans={};try{plans=JSON.parse(localStorage.getItem(storage)||'{}')||{};}catch{}
   const valid=p=>p&&fields.every(k=>p[k]===null||Number.isFinite(p[k])&&p[k]>=0&&(k==='spend'?p[k]<=Number.MAX_SAFE_INTEGER/100&&Math.abs(p[k]*100-Math.round(p[k]*100))<0.01:Number.isSafeInteger(p[k])));
-  function scopeKey(){return JSON.stringify([scope,workView,...['centerFilter','accountFilter','campaignFilter','objectiveFilter','resultFilter','roleFilter','messageFilter','searchFilter'].map(id=>$(id).value),scorecardContext]);}
+  function scopeKey(context=scorecardContext){return JSON.stringify([scope,workView,...['centerFilter','accountFilter','campaignFilter','objectiveFilter','resultFilter','roleFilter','messageFilter','searchFilter'].map(id=>$(id).value),context]);}
   const key=(brand,month,scope)=>JSON.stringify([brand,month,scope]);
   function readStore(){const data=JSON.parse(localStorage.getItem(storage)||'{}');if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Saved targets cannot be read. Existing data has not been changed.');return data;}
   function save(brand,month,scope,p,expected){if(!['English','SLSA'].includes(brand)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||!valid(p))throw Error('Check the month and non-negative numeric targets.');const latest=readStore(),id=key(brand,month,scope);if(expected!==undefined&&JSON.stringify(latest[id]||null)!==JSON.stringify(expected))throw Error('This plan changed in another tab. Reopen Targets to load it.');const next={...latest,[id]:p};localStorage.setItem(storage,JSON.stringify(next));plans=next;}

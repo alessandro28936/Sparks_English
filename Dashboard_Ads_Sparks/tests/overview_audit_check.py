@@ -65,7 +65,7 @@ async def run():
                 (WORK/f'overview-period-{width}.png').write_bytes(base64.b64decode(shot['data']))
                 assert await js('document.documentElement.scrollWidth<=innerWidth')
             await call('Emulation.setDeviceMetricsOverride',{'width':1512,'height':1100,'deviceScaleFactor':1,'mobile':False})
-            for name,expression in [('scope',"document.querySelector('.filter-panel').scrollIntoView({block:'start'})"),('diagnostics',"document.querySelector('.report-audit').open=true;document.querySelector('.report-audit').scrollIntoView({block:'start'})"),('charts',"document.querySelector('.trend-grid').scrollIntoView({block:'start'})")]:
+            for name,expression in [('scope',"document.querySelector('.filter-panel').scrollIntoView({block:'start'})"),('diagnostics',"document.querySelector('.report-audit').open=true;document.querySelector('.report-audit').scrollIntoView({block:'start'})"),('charts',"document.querySelector('#trendExplorer').scrollIntoView({block:'start'})")]:
                 await js(expression)
                 shot=await call('Page.captureScreenshot',{'format':'png','captureBeyondViewport':False})
                 (WORK/f'overview-{name}.png').write_bytes(base64.b64decode(shot['data']))

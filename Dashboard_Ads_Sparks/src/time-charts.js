@@ -50,7 +50,7 @@ const PeriodLearning=(()=>{
 })();
 function trendHistoryRows(){
   const center=$('centerFilter').value,obj=$('objectiveFilter').value,type=$('resultFilter').value,role=$('roleFilter').value,brand=$('brandFilter').value,q=$('searchFilter').value.toLowerCase().trim(),msg=$('messageFilter').value;
-  return rows.filter(r=>accountMatches(r)&&r.day&&workspaceMatches(r)&&campaignMatches(r)&&(center==='ALL'||r.center===center)&&objectiveMatches(r,obj)&&(type==='ALL'||r.resultType===type)&&(role==='ALL'||r.role===role)&&(brand==='ALL'||r.brand===brand)&&(msg==='ALL'||(msg==='MISSING'?!r.message:r.message===msg))&&(!q||`${r.ad} ${r.adCode} ${r.adset} ${r.campaign}`.toLowerCase().includes(q)));
+  return rows.filter(r=>accountMatches(r)&&r.day&&workspaceMatches(r)&&campaignMatches(r)&&(center==='ALL'||r.center===center)&&objectiveMatches(r,obj)&&(type==='ALL'||r.resultType===type)&&(role==='ALL'||r.role===role)&&(brand==='ALL'||r.brand===brand)&&(msg==='ALL'||(msg==='MISSING'?!r.message:r.message===msg))&&(!q||`${r.ad} ${(r.combinedNames||[]).join(' ')} ${r.adCode} ${r.adset} ${r.campaign}`.toLowerCase().includes(q)));
 }
 function renderPeriodValues(series,total,mixed,items=selected,chosenMetrics=null,title='Performance by period'){
   const availableMetrics=chosenMetrics||[{key:'spend',label:'Spend',format:money},...TREND_METRICS],metrics=availableMetrics.filter(m=>periodMetricGroup==='all'||PERIOD_METRIC_GROUPS[periodMetricGroup]?.includes(m.key)),contexts=new Set(items.map(resultContext)),history=trendHistoryRows().filter(r=>contexts.has(resultContext(r))),latest=history.reduce((v,r)=>r.day>v?r.day:v,'');
@@ -79,36 +79,12 @@ function trendValue(s,key,mixed=false){
   if(!s.rows||contextSensitive(key)&&mixed)return null;
   return overviewReading(s,key).value;
 }
-function metricChart(series,metric,mixed){
-  const values=series.map(s=>mixed&&['results','cpr','leadRate'].includes(metric.key)?null:overviewReading(s,metric.key).value);
-  if(!values.some(v=>v!==null))return `<div class="chart-empty">${mixed&&['cpr','results','leadRate'].includes(metric.key)?'Pilih brand, objective dan jenis Results yang sebanding.':'Belum ada nilai yang dapat dihitung pada periode ini.'}</div>`;
-  const w=430,h=178,left=65,right=14,top=24,bottom=28,max=Math.max(1,...values.filter(v=>v!==null),metric.key==='cpr'?config.target:0)*1.15;
-  const x=i=>series.length===1?(left+w-right)/2:left+i*(w-left-right)/(series.length-1),y=v=>h-bottom-v/max*(h-top-bottom);
-  const compact=v=>metric.format===percent?percent(v):metric.format===money?'Rp'+new Intl.NumberFormat('id-ID',{notation:'compact',maximumFractionDigits:1}).format(v):new Intl.NumberFormat('id-ID',{notation:'compact',maximumFractionDigits:1}).format(v);
-  let path='',pen=false;values.forEach((v,i)=>{if(v===null){pen=false;return;}path+=`${pen?' L':' M'} ${x(i)} ${y(v)}`;pen=true;});
-  const ticks=[0,max/2,max];
-  return `<svg class="metric-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Tren ${metric.label} ${GRAINS[chartGrain]}">
-    ${ticks.map(v=>`<line x1="${left}" x2="${w-right}" y1="${y(v)}" y2="${y(v)}" stroke="#ecf0e6"/><text x="${left-8}" y="${y(v)+3}" text-anchor="end" fill="#8b9780" font-size="9">${compact(v)}</text>`).join('')}
-    ${metric.key==='cpr'?`<line x1="${left}" x2="${w-right}" y1="${y(config.target)}" y2="${y(config.target)}" stroke="#b59a6b" stroke-dasharray="4 4"/><text x="${w-right}" y="${y(config.target)-5}" text-anchor="end" fill="#9a865f" font-size="8">Target ${money(config.target)}</text>`:''}
-    <path d="${path}" fill="none" stroke="${metric.color}" stroke-width="2.5" stroke-linejoin="round"/>
-    ${values.map((v,i)=>v===null?'':`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${overviewReading(series[i],metric.key).partial?'#94aaa1':metric.key==='bookingRate'?`var(--booking-${CostTargets.bookingRateTier(v)})`:metric.key==='leadRate'&&v<80?'#bf554b':metric.color}"><title>${esc(periodText(series[i]))}${series[i].partial?' · period clipped by date range':''}: ${metric.label} ${metric.format(v)}${series[i].coverage?.[metric.key]?.rows<series[i].rows?' · '+esc(overviewReading(series[i],metric.key).note):''}</title></circle>`).join('')}
-    <text x="${left}" y="${h-6}" fill="#8b9780" font-size="9">${esc(series[0].start)}</text>${series.length>1?`<text x="${w-right}" y="${h-6}" text-anchor="end" fill="#8b9780" font-size="9">${esc(series.at(-1).end)}</text>`:''}
-  </svg>`;
-}
-function contextPanels(panels){return (panels[0]||'')+(panels.length>1?`<details class="more-result-contexts"><summary>More result contexts (${panels.length-1})</summary>${panels.slice(1).join('')}</details>`:'');}
 function renderTrends(){
   const series=overviewPeriods(selected),total=summaryAggregate(selected),contexts=overviewGroups(selected,'results'),mixed=contexts.length>1;
   if(!series.length)return '';
-  const charts=TREND_METRICS.map(metric=>{
-    const groups=overviewGroups(selected,metric.key);
-    return `<section class="card trend-card" data-metric="${metric.key}"><div class="card-heading"><div><h2 title="${esc(metric.hint)}">${metric.label}</h2></div><span class="pill">${GRAINS[chartGrain]}</span></div><div class="card-body">${contextPanels(groups.map(g=>{
-      const points=overviewPeriods(g.items),hasPartial=points.some(p=>overviewReading(p,metric.key).partial);
-      return `<div class="trend-context">${groups.length>1?`<h3>${esc(contextLabel(g.items[0]))}</h3>`:''}${metricChart(points,metric,false)}</div>`;
-    }))}</div></section>`;
-  }).join('');
   const common=[{key:'spend',label:'Spend',format:money},...TREND_METRICS.filter(m=>!contextSensitive(m.key))];
   const tables=mixed?renderPeriodValues(series,total,false,selected,common)+`<div class="period-contexts">${contexts.map((g,i)=>{const table=renderPeriodValues(overviewPeriods(g.items),summaryAggregate(g.items),false,g.items,TREND_METRICS.filter(m=>contextSensitive(m.key)),'Results breakdown / '+contextLabel(g.items[0]));return i?table.replace(' open><summary>','><summary>'):table;}).join('')}</div>`:renderPeriodValues(series,total,false);
-  return section('Main metric trends','',grainControl('chart',chartGrain))+`<div class="trend-grid">${charts}</div>${tables}`;
+  return section('Main metric trends','',grainControl('chart',chartGrain))+`${TrendExplorer.render(series)}${tables}`;
 }
 
 function periodCoveragePanel(series){

@@ -18,7 +18,7 @@
   const from=$('startFilter').value,to=$('endFilter').value,expected=A.aggregate(selected);
   for(const grain of ['daily','weekly','monthly']){
     document.querySelector(`[data-grain-kind="chart"][data-grain="${grain}"]`).click();
-    check(`${grain} charts render all eight metrics`,document.querySelectorAll('.trend-card').length===8&&chartGrain===grain);
+    check(`${grain} charts render all eight metrics`,document.querySelectorAll('#trendExplorer [data-tx-key]').length===8&&chartGrain===grain);
     check(`${grain} charts preserve date range`,$('startFilter').value===from&&$('endFilter').value===to);
     const s=A.periodGroups(selected,chartGrain,from,to);
     check(`${grain} chart totals reconcile`,s.reduce((n,p)=>n+p.spend,0)===expected.spend&&s.reduce((n,p)=>n+p.results,0)===expected.results);

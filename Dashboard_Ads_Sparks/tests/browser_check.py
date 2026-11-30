@@ -131,7 +131,7 @@ async def run():
             await asyncio.sleep(1)
             screenshot=await call('Page.captureScreenshot',{'format':'png','captureBeyondViewport':False})
             (WORK/'dashboard-desktop.png').write_bytes(base64.b64decode(screenshot['data']))
-            await js("document.querySelector('.trend-grid').previousElementSibling.scrollIntoView({block:'start'})")
+            await js("document.querySelector('#trendExplorer').previousElementSibling.scrollIntoView({block:'start'})")
             await asyncio.sleep(.3)
             screenshot=await call('Page.captureScreenshot',{'format':'png','captureBeyondViewport':False})
             (WORK/'time-charts-desktop.png').write_bytes(base64.b64decode(screenshot['data']))

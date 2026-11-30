@@ -17,7 +17,7 @@
   check('Old incomplete snapshots remain unavailable',meetingStoredRate({leads:null,booking:3})===null&&meetingStoredRate({leads:0,booking:0})===null);
   check('Explicit unknown snapshot ratio is not reconstructed',meetingStoredRate({leads:20,booking:3,bookingRate:null})===null);
   navigate('overview');
-  check('Overview has conversion chart and center chart',!!document.querySelector('.trend-card[data-metric=bookingRate]')&&!!document.querySelector('[data-center-metric=bookingRate]'));
+  check('Overview has conversion chart and center chart',!!document.querySelector('#trendExplorer [data-tx-key=bookingRate]')&&!!document.querySelector('[data-center-metric=bookingRate]'));
   check('Period cell formats conversion as percent',document.querySelector('[data-period-metric=bookingRate] .period-main').textContent.includes('%')||document.querySelector('[data-period-metric=bookingRate] .period-main').textContent===percent(null));
   for(const grain of ['daily','weekly','monthly']){
     const values=A.periodGroups([make(2,1),make(98,9,'2026-10-02')],grain,'2026-10-01','2026-10-02');

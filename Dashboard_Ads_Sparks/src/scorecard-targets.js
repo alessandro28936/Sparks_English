@@ -3,7 +3,7 @@ const ScorecardTargets=(()=>{
   const storage='sparks-scorecard-targets-v1',fields=['spend','results','leads','booking'];
   let plans={};try{plans=JSON.parse(localStorage.getItem(storage)||'{}')||{};}catch{}
   const valid=p=>p&&fields.every(k=>p[k]===null||Number.isFinite(p[k])&&p[k]>=0&&(k==='spend'?p[k]<=Number.MAX_SAFE_INTEGER/100&&Math.abs(p[k]*100-Math.round(p[k]*100))<0.01:Number.isSafeInteger(p[k])));
-  function scopeKey(){return JSON.stringify([scope,workView,...['centerFilter','accountFilter','campaignFilter','objectiveFilter','resultFilter','roleFilter','messageFilter','searchFilter'].map(id=>$(id).value),scorecardContext]);}
+  function scopeKey(context=scorecardContext){return JSON.stringify([scope,workView,...['centerFilter','accountFilter','campaignFilter','objectiveFilter','resultFilter','roleFilter','messageFilter','searchFilter'].map(id=>$(id).value),context]);}
   const key=(brand,month,scope)=>JSON.stringify([brand,month,scope]);
   function readStore(){const data=JSON.parse(localStorage.getItem(storage)||'{}');if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Saved targets cannot be read. Existing data has not been changed.');return data;}
   function save(brand,month,scope,p,expected){if(!['English','SLSA'].includes(brand)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||!valid(p))throw Error('Check the month and non-negative numeric targets.');const latest=readStore(),id=key(brand,month,scope);if(expected!==undefined&&JSON.stringify(latest[id]||null)!==JSON.stringify(expected))throw Error('This plan changed in another tab. Reopen Targets to load it.');const next={...latest,[id]:p};localStorage.setItem(storage,JSON.stringify(next));plans=next;}
