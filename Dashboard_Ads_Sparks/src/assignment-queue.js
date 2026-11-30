@@ -48,6 +48,14 @@ function buildAssignmentIndex(register,source){
     if(r.day&&(!entry.first||r.day<entry.first))entry.first=r.day;
     if(r.day&&(!entry.last||r.day>=entry.last)){entry.last=r.day;entry.r=r;}
     byRow.set(r,entry);
+  }
+  for(const entry of catalog.values()){
+    entry.campaignOwner=campaignPic(entry.r);
+    entry.pic=entry.campaignOwner||entry.record?.pic||null;
+    entry.area=isPreheat(entry.r)?'canvas':'centers';
+  }
+  for(const r of source){
+    const entry=byRow.get(r);
     if(entry.pic&&!isPreheat(r)){
       if(!centers.has(entry.pic))centers.set(entry.pic,new Set());
       centers.get(entry.pic).add(r.center);
@@ -59,13 +67,14 @@ function renderAssignmentQueue(){
   if(assignmentsError||!assignmentsIndex)return '<section class="card card-body"><h2>Assignment register unavailable</h2><p>Periksa akses tab Knowledge lalu klik Sinkronkan.</p></section>';
   const idx=assignmentsIndex;
   const all=[...idx.catalog.values()];
-  const fresh=e=>!e.record&&!e.unresolved;
+  const fresh=e=>!e.campaignOwner&&!e.record&&!e.unresolved;
   const items=all.filter(e=>(assignmentListMode==='all'||(assignmentListMode==='new'?fresh(e):!e.pic))&&(assignmentArea==='all'||e.area===assignmentArea))
     .sort((a,b)=>(b.first||'').localeCompare(a.first||'')||a.r.adset.localeCompare(b.r.adset));
   const control=(key,value,label,current)=>'<button data-'+key+'="'+value+'" aria-pressed="'+(value===current)+'" class="'+(value===current?'selected':'')+'">'+label+'</button>';
   const controls='<div class="section-heading"><div class="scope-switch">'+control('assignment-mode','pending','Needs PIC · '+idx.pending,assignmentListMode)+control('assignment-mode','new','New · '+all.filter(fresh).length,assignmentListMode)+control('assignment-mode','all','All ad sets',assignmentListMode)+'</div><div class="scope-switch">'+[['all','All'],['centers','Centers'],['canvas','Canvas']].map(([k,v])=>control('assignment-area',k,v,assignmentArea)).join('')+'</div></div>';
   const link=(range,title)=>'<a class="text-button" target="_blank" rel="noopener" href="'+assignmentUrl(range)+'">'+title+' ↗</a>';
   const action=e=>{
+    if(e.campaignOwner)return 'Assigned by campaign';
     if(e.unresolved)return 'Periksa Ad Set ID pada export Meta untuk memisahkan nama yang sama.';
     if(e.record?.rows.length>1)return 'Kunci tercatat dua kali. Sisakan satu penugasan aktif di '+e.record.rows.map(n=>link('P'+n+':Q'+n,'baris '+n)).join(', ')+'.';
     if(e.record)return link('Q'+e.record.rows[0],e.pic?'Change PIC':'Assign PIC');

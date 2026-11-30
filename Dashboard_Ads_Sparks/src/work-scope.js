@@ -3,6 +3,10 @@ let workView='centers';
 // Match the center and stable ad-set prefix, not individual launch dates.
 const isOwnedThirdNorthJakarta=r=>r.brand==='English'&&r.center==='CL.JU'&&/^ALLS-ENG-(?:JU|CL\.JU)_/i.test(r.adset);
 const isPreheat=r=>r.center==='C.IN'||/^C\.IN(?:_|$)/i.test(r.adset);
+const aleCampaigns=new Set(['Traffic_WA_EXP_Hooks_9/10/26','Traffic_WA_EXP_CBO_NEW_22/7/26']);
+function campaignPic(r){
+  return r.brand==='English'&&aleCampaigns.has(String(r.campaign||'').trim())?'MY':null;
+}
 const PIC_ASSIGNMENTS={
   MY:{label:'Ale',centers:A.MINE,canvas:['Traffic_WA_EXP_CBO_NEW','Traffic_WA_EXP_Hooks']},
   FARHAN:{label:'Farhan',centers:['KLM','KGD','BKP','SKL','CKR','PLM','STR','KMG','PPN','PLU','SMG','CL.JB'],
@@ -22,8 +26,10 @@ function assignedCenters(){
   return [...new Set([...defaults,...extra])];
 }
 function ownerForRow(r){
+  if(!assignmentsError&&assignmentsIndex?.byRow.has(r))return assignmentsIndex.byRow.get(r).pic;
+  const automatic=campaignPic(r);
+  if(automatic)return automatic;
   if(assignmentsError)return;
-  if(assignmentsIndex&&assignmentsIndex.byRow.has(r))return assignmentsIndex.byRow.get(r).pic;
   if(assignmentsIndex)return;
   if(isPreheat(r)){
     const campaign=String(r.campaign||'').trim().toLowerCase().replace(/[_ -]+\d{1,2}\/\d{1,2}\/\d{2,4}$/,'');
