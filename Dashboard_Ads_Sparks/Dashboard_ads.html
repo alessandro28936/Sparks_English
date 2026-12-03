@@ -1030,6 +1030,15 @@ function assignedCenters(){
   const extra=assignmentsIndex?(scope==='ALL'?[...assignmentsIndex.centers.values()].flatMap(s=>[...s]):[...(assignmentsIndex.centers.get(scope)||[])]):[];
   return [...new Set([...defaults,...extra])];
 }
+// The original PIC center rosters describe Sparks English. Other memberships
+// come from the brand on the ad rows, including rows outside the date filter.
+function brandCenterSets(eligible){
+  const defaults=workView!=='preheat'&&$('accountFilter').value==='ALL'
+    ? (PIC_ASSIGNMENTS[scope]?.centers||centerOwners.keys()) : [];
+  const centers={English:new Set(defaults), SLSA:new Set()};
+  for(const r of eligible)centers[r.brand]?.add(r.center);
+  return centers;
+}
 function ownerForRow(r){
   if(!assignmentsError&&assignmentsIndex?.byRow.has(r))return assignmentsIndex.byRow.get(r).pic;
   const automatic=campaignPic(r);
@@ -3077,7 +3086,6 @@ function mapLocationVisible(loc,items){
  if(chosen!=='ALL'&&!codes.includes(chosen))return false;
  const preheat=codes.includes('C.IN');
  if(workView==='preheat'&&!preheat||workView==='centers'&&preheat)return false;
- if(!preheat&&!codes.some(c=>assignedCenters().includes(c)))return false;
  // Selected rows already enforce brand, ownership (including Third), dates and every filter.
  // Keep assigned sites with no data only in the broad center view; never leak other accounts.
  const narrowed=['accountFilter','campaignFilter','roleFilter','messageFilter'].some(id=>$(id).value!=='ALL')||$('searchFilter').value.trim();
@@ -3097,9 +3105,12 @@ function mapCenterModel(loc,brand,items,alertSets){
 }
 function buildMapModels(){
  const brands=$('brandFilter').value==='ALL'?['English','SLSA']:[$('brandFilter').value];
+ const centers=brandCenterSets(scopedRows);
  return mapCatalog().flatMap(loc=>brands.map(brand=>{
   if(loc.brand && loc.brand!==brand)return null;
-  const codes=loc.codes||[loc.code],items=selected.filter(r=>mapCenterMatches({codes,brand},r));
+  const codes=loc.codes||[loc.code];
+  if(!codes.some(code=>centers[brand].has(code)))return null;
+  const items=selected.filter(r=>mapCenterMatches({codes,brand},r));
   return mapLocationVisible(loc,items)?mapCenterModel(loc,brand,items,priorityData.sets):null;
  })).filter(Boolean);
 }
@@ -3751,10 +3762,11 @@ function jsonp(tab, query, range, previous){
 function optionList(id,values,label){const el=$(id),old=el.value;el.innerHTML=`<option value="ALL">${label}</option>`+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');if(values.includes(old))el.value=old;}
 function updateOptions(){
   const eligible=rows.filter(r=>workspaceMatches(r)&&accountMatches(r));
-  const centerValues=[...new Set([...eligible.map(r=>r.center),...(workView!=='preheat'&&$('accountFilter').value==='ALL'?assignedCenters():[])])].sort();
-  optionList('centerFilter',centerValues,workView==='preheat'?'All Canvas ad sets':'All centers');
-  optionList('campaignFilter',[...new Set(eligible.map(r=>r.campaign))].sort(),'All campaigns');
   const brand=$('brandFilter').value,objective=$('objectiveFilter').value;
+  const centers=brandCenterSets(eligible);
+  const centerValues=[...(brand==='ALL'?new Set([...centers.English,...centers.SLSA]):centers[brand])].sort();
+  optionList('centerFilter',centerValues,workView==='preheat'?'All Canvas ad sets':'All centers');
+  optionList('campaignFilter',[...new Set(eligible.filter(r=>brand==='ALL'||r.brand===brand).map(r=>r.campaign))].sort(),'All campaigns');
   optionList('resultFilter',[...new Set(eligible.filter(r=>(brand==='ALL'||r.brand===brand)&&objectiveMatches(r,objective)).map(r=>r.resultType))].sort(),'Semua jenis Results');
   const oldMessage=$('messageFilter').value;
   optionList('messageFilter',[...new Set(rows.map(r=>r.message).filter(Boolean))].sort(),'Semua key message');

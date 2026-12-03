@@ -25,6 +25,15 @@ function assignedCenters(){
   const extra=assignmentsIndex?(scope==='ALL'?[...assignmentsIndex.centers.values()].flatMap(s=>[...s]):[...(assignmentsIndex.centers.get(scope)||[])]):[];
   return [...new Set([...defaults,...extra])];
 }
+// The original PIC center rosters describe Sparks English. Other memberships
+// come from the brand on the ad rows, including rows outside the date filter.
+function brandCenterSets(eligible){
+  const defaults=workView!=='preheat'&&$('accountFilter').value==='ALL'
+    ? (PIC_ASSIGNMENTS[scope]?.centers||centerOwners.keys()) : [];
+  const centers={English:new Set(defaults), SLSA:new Set()};
+  for(const r of eligible)centers[r.brand]?.add(r.center);
+  return centers;
+}
 function ownerForRow(r){
   if(!assignmentsError&&assignmentsIndex?.byRow.has(r))return assignmentsIndex.byRow.get(r).pic;
   const automatic=campaignPic(r);

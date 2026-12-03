@@ -65,7 +65,6 @@ function mapLocationVisible(loc,items){
  if(chosen!=='ALL'&&!codes.includes(chosen))return false;
  const preheat=codes.includes('C.IN');
  if(workView==='preheat'&&!preheat||workView==='centers'&&preheat)return false;
- if(!preheat&&!codes.some(c=>assignedCenters().includes(c)))return false;
  // Selected rows already enforce brand, ownership (including Third), dates and every filter.
  // Keep assigned sites with no data only in the broad center view; never leak other accounts.
  const narrowed=['accountFilter','campaignFilter','roleFilter','messageFilter'].some(id=>$(id).value!=='ALL')||$('searchFilter').value.trim();
@@ -85,9 +84,12 @@ function mapCenterModel(loc,brand,items,alertSets){
 }
 function buildMapModels(){
  const brands=$('brandFilter').value==='ALL'?['English','SLSA']:[$('brandFilter').value];
+ const centers=brandCenterSets(scopedRows);
  return mapCatalog().flatMap(loc=>brands.map(brand=>{
   if(loc.brand && loc.brand!==brand)return null;
-  const codes=loc.codes||[loc.code],items=selected.filter(r=>mapCenterMatches({codes,brand},r));
+  const codes=loc.codes||[loc.code];
+  if(!codes.some(code=>centers[brand].has(code)))return null;
+  const items=selected.filter(r=>mapCenterMatches({codes,brand},r));
   return mapLocationVisible(loc,items)?mapCenterModel(loc,brand,items,priorityData.sets):null;
  })).filter(Boolean);
 }

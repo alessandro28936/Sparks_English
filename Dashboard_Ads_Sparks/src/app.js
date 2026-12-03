@@ -70,10 +70,11 @@ function jsonp(tab, query, range, previous){
 function optionList(id,values,label){const el=$(id),old=el.value;el.innerHTML=`<option value="ALL">${label}</option>`+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');if(values.includes(old))el.value=old;}
 function updateOptions(){
   const eligible=rows.filter(r=>workspaceMatches(r)&&accountMatches(r));
-  const centerValues=[...new Set([...eligible.map(r=>r.center),...(workView!=='preheat'&&$('accountFilter').value==='ALL'?assignedCenters():[])])].sort();
-  optionList('centerFilter',centerValues,workView==='preheat'?'All Canvas ad sets':'All centers');
-  optionList('campaignFilter',[...new Set(eligible.map(r=>r.campaign))].sort(),'All campaigns');
   const brand=$('brandFilter').value,objective=$('objectiveFilter').value;
+  const centers=brandCenterSets(eligible);
+  const centerValues=[...(brand==='ALL'?new Set([...centers.English,...centers.SLSA]):centers[brand])].sort();
+  optionList('centerFilter',centerValues,workView==='preheat'?'All Canvas ad sets':'All centers');
+  optionList('campaignFilter',[...new Set(eligible.filter(r=>brand==='ALL'||r.brand===brand).map(r=>r.campaign))].sort(),'All campaigns');
   optionList('resultFilter',[...new Set(eligible.filter(r=>(brand==='ALL'||r.brand===brand)&&objectiveMatches(r,objective)).map(r=>r.resultType))].sort(),'Semua jenis Results');
   const oldMessage=$('messageFilter').value;
   optionList('messageFilter',[...new Set(rows.map(r=>r.message).filter(Boolean))].sort(),'Semua key message');
