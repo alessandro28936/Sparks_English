@@ -1,7 +1,7 @@
 /* Pure analytics: no network or DOM access. */
 const Analytics = (() => {
   const MINE = ['BHI','BTR','TCT','BTY','TBT','TMP','GLK','CL.JU','CBN','MKS','BDS','SDJ'];
-  const LABELS = {BHI:'Bekasi Harapan Indah',BTR:'Bintaro',TCT:'Tangerang City',BTY:'Bogor Taman Yasmin',TBT:'Tebet',TMP:'Taman Palem',GLK:'Green Lake','CL.JU':'Cluster Jakarta Utara',CBN:'Cibinong',BDS:'Dalam pembangunan',BSD:'BSD City'};
+  const LABELS = {BHI:'Bekasi Harapan Indah',BTR:'Bintaro',TCT:'Tangerang City',BTY:'Bogor Taman Yasmin',TBT:'Tebet',TMP:'Taman Palem',GLK:'Green Lake','CL.JU':'Cluster Jakarta Utara',CBN:'Cibinong',BDS:'Bandung Setiabudi',BSD:'BSD City'};
   const num = v => {
     if (typeof v === 'number') return Number.isFinite(v) ? v : null;
     let s = String(v ?? '').trim().replace(/Rp\.?|\s|%/gi,'');

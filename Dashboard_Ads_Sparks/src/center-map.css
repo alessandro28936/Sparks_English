@@ -161,3 +161,55 @@
  .atlas-heading{padding:6px 10px;top:8px;left:8px}
  .atlas-heading strong{font-size:16px}
 }
+.local-scene:has(.setiabudi-landmarks){
+  aspect-ratio:1440/860;
+  min-width:calc(840px * var(--map-zoom,1));
+  isolation:isolate;
+  --map-ink:#254e40;
+}
+.setiabudi-landmarks{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+  font-family:inherit;
+}
+.setiabudi-landmarks .district-names{
+  paint-order:stroke;stroke:#f1f2e2;stroke-width:5;stroke-linejoin:round;
+}
+.landmark-label rect{fill:#fffdf2;fill-opacity:.96;stroke:#b8c7a9;stroke-width:1.5}
+.landmark-label text{fill:#345746;font-size:16px;font-weight:700}
+.landmark-label .landmark-sub{fill:#5b6d59;font-size:12px;font-weight:550}
+.local-scene:has(.setiabudi-landmarks) .atlas-heading{
+  border:0;border-left:3px solid #608469;border-radius:0;background:#fafbf3ed;
+  box-shadow:none;padding:10px 14px;
+}
+.local-scene:has(.setiabudi-landmarks) .atlas-site{
+  width:54px;height:62px;left:-27px;color:#537c56;
+}
+.local-scene:has(.setiabudi-landmarks) .atlas-site:after{left:23px}
+.local-scene:has(.setiabudi-landmarks) .atlas-cards{
+  left:36px;bottom:18px;transform:none;z-index:1;
+}
+.local-scene:has(.setiabudi-landmarks) .atlas-cards:before{
+  content:"";position:absolute;left:-18px;bottom:14px;width:18px;
+  border-top:2px solid #56725b;pointer-events:none;
+}
+.setiabudi-card{
+  position:relative;display:grid;text-align:left;gap:5px;
+  padding:12px 17px 10px;background:#fffef9;
+  border:1px solid #becbb8;border-bottom:3px solid currentColor;border-radius:11px;
+  box-shadow:0 3px 0 #4660421c,0 8px 18px #283e2b18;
+  white-space:nowrap;font-family:inherit;
+}
+button.setiabudi-card:is(:hover,:focus-visible){outline:2px solid #45735c;outline-offset:2px}
+.setiabudi-card strong{font-size:clamp(14px,1.3vw,20px);line-height:1.1;color:#203f33}
+.setiabudi-brand{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#56715d}
+.setiabudi-status{font-size:11px;display:flex;align-items:center;gap:6px}
+.setiabudi-status i{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor}
+.setiabudi-status b{margin-left:4px;color:#9f4733}
+.setiabudi-detail-viewport{border-radius:14px;overflow:auto;border:1px solid #c8d6c4}
+.setiabudi-detail-viewport .local-scene{width:100%}
+@media(max-width:700px){
+  .map-navigation:has(.bandung-districts){flex-wrap:wrap}
+  .local-scene:has(.setiabudi-landmarks) .atlas-cards{left:24px;bottom:18px}
+  .local-scene:has(.setiabudi-landmarks) .atlas-cards:before{width:8px;left:-8px}
+  .setiabudi-card{padding:8px 10px;gap:3px}
+}

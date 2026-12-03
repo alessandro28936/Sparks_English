@@ -19,9 +19,12 @@
  ok('Paid zero results red',state([make({results:0,leads:0,booking:0})]).tone==='bad');
  ok('SLSA weekly cells do not inherit English thresholds',scorecardCell(A.aggregate([make()]),'cpl','',false).includes('sc-neutral'));
  ok('SLSA without thresholds unscored',MapPerformance.classify(A.aggregate([make()]),[make()],null).tone==='unknown');
- ok('All 26 supplied locations retained',CENTER_LOCATIONS.flatMap(x=>x.sites).length===26);
+ ok('27 distinct branch locations including Setiabudi',new Set(CENTER_LOCATIONS.flatMap(x=>x.sites.map(([name])=>name))).size===27);
  ok('CL.JU one shared location group',CENTER_LOCATIONS.filter(x=>x.code==='CL.JU').length===1&&CENTER_LOCATIONS.find(x=>x.code==='CL.JU').sites.length===3);
- ok('BDS never mapped to BSD',!CENTER_LOCATIONS.find(x=>x.code==='BDS')&&CENTER_LOCATIONS.some(x=>x.code==='BSD'));
+ const bds=CENTER_LOCATIONS.find(x=>x.code==='BDS');
+ ok('Setiabudi and Serpong are separate',bds.region==='bandung'&&bds.brand==='English'&&CENTER_LOCATIONS.find(x=>x.code==='BSD').region==='metro');
+ ok('Setiabudi uses the confirmed branch pin',branchMapsUrl(bds,...bds.sites[0]).endsWith('-6.8784639%2C107.597383'));
+ ok('Setiabudi with no delivery in range uses normal empty state',mapCenterModel(bds,'English',[],[]).tone==='unknown');
  navigate('overview');
  const before=JSON.stringify({sel:selected.map(r=>r.day+'|'+A.adIdentity(r)),center:$('centerFilter').value,dates:[$('startFilter').value,$('endFilter').value],delivery:adsetDelivery});
  const filter=$('searchFilter');

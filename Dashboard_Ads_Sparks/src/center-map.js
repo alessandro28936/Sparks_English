@@ -19,7 +19,8 @@ const CENTER_LOCATIONS=[
  {code:'BKP',name:'Kemang Pratama',region:'metro',sites:[['Kemang Pratama','Jl. Kemang Pratama Raya No.B9, Bojong Rawalumbu, Bekasi 17116']]},
  {code:'BHI',name:'Harapan Indah',region:'metro',sites:[['Harapan Indah','Mega Office Park Blok OP 3 No.9, Jl. Harapan Indah Boulevard, Medan Satria, Bekasi 17132']]},
  {code:'CKR',name:'Cikarang',region:'metro',sites:[['Cikarang','Jl. Sriwijaya No.16, Cibatu, Cikarang Selatan 17530']]},
- {code:'BDG',name:'Bandung',region:'bandung',sites:[['Bandung','Jl. LLRE Martadinata No.227, Merdeka, Sumurbandung, Bandung 40113']]},
+ {code:'BDS',name:'Bandung Setiabudi',region:'bandung',atlas:'setiabudi',brand:'English',sites:[['Bandung Setiabudi','Setiabudi, Bandung · Shared with Sparks Music']]},
+ {code:'BDG',name:'Bandung Merdeka',region:'bandung',sites:[['Bandung Merdeka','Jl. LLRE Martadinata No.227, Merdeka, Sumurbandung, Bandung 40113']]},
  {code:'YOG',name:'Yogyakarta',region:'yogya',sites:[['Yogyakarta','Jl. Colombo No.83, Karang Malang, Caturtunggal, Depok, Sleman, DIY 55281']]},
  {code:'SGB',name:'Gubeng',region:'surabaya',sites:[['Gubeng','Jl. Sulawesi No.39, Gubeng, Surabaya 60281']]},
  {code:'SKL',name:'Klampis',region:'surabaya',sites:[['Klampis','Jl. Klampis Jaya No.3E–3G, Klampis Ngasem, Sukolilo, Surabaya 60117']]},
@@ -28,6 +29,7 @@ const CENTER_LOCATIONS=[
 ];
 const MAP_REGIONS={metro:{name:'Jabodetabek',point:[106.82,-6.22],island:'java'},bandung:{name:'Bandung',point:[107.61,-6.91],island:'java'},yogya:{name:'Yogyakarta',point:[110.37,-7.79],island:'java'},surabaya:{name:'Surabaya',point:[112.74,-7.27],island:'java'},bali:{name:'Bali - Kuta',point:[115.17,-8.72],island:'bali'},makassar:{name:'Makassar - MKS',point:[119.43,-5.15],island:'sulawesi'}};
 let mapRegion='islands',mapZoom=1,mapFocus=null,mapTab='summary',mapPair='leads',mapWeekPage=0,mapAdDetails=[],mapModels=[],mapPreviewId=null;
+let bandungDistrict='BDS';
 let mapTableState={delivery:'active',metric:'cpr',order:'best',expanded:new Set()};
 const MapPerformance=(()=>{
  function classify(s,items,thresholds={cpr:config.target,cpl:config.cplTarget,cpb:300000}){
@@ -56,7 +58,7 @@ const MapPerformance=(()=>{
 function mapCatalog(){
  const known=new Set(CENTER_LOCATIONS.flatMap(l=>l.codes||[l.code]));
  const extra=[...new Set([...rows.map(r=>r.center),...assignedCenters()])].filter(c=>!known.has(c));
- return [...CENTER_LOCATIONS,...extra.map(code=>({code,name:labels[code]||code,region:code==='C.SBY'?'surabaya':'unmapped',sites:[],construction:code==='BDS'}))];
+ return [...CENTER_LOCATIONS,...extra.map(code=>({code,name:labels[code]||code,region:code==='C.SBY'?'surabaya':'unmapped',sites:[]}))];
 }
 function mapLocationVisible(loc,items){
  const codes=loc.codes||[loc.code],chosen=$('centerFilter').value;
@@ -77,13 +79,14 @@ function mapCenterModel(loc,brand,items,alertSets){
   const codes=loc.codes||[loc.code],s=summaryAggregate(items);
   let thresholds={cpr:config.target,cpl:config.cplTarget,cpb:300000};
   if(brand==='SLSA'){const scope=JSON.parse(ScorecardTargets.scopeKey());scope[2]=loc.code;const days=[...s.days];thresholds=Object.fromEntries(['cpr','cpl','cpb'].map(k=>[k,ScorecardTargets.target(days,k,brand,JSON.stringify(scope))]));}
-  const state=loc.construction&&!items.length?{tone:'off',label:'Under construction',reason:'BDS is distinct from BSD; its location is not yet mapped.'}:MapPerformance.classify(s,items,thresholds);
+  const state=MapPerformance.classify(s,items,thresholds);
   const alerts=alertSets.filter(a=>a.items[0]&&mapCenterMatches({codes,brand},a.items[0]));
   return {...loc,codes,brand,id:brand+'|'+loc.code,items,s,...state,alerts};
 }
 function buildMapModels(){
  const brands=$('brandFilter').value==='ALL'?['English','SLSA']:[$('brandFilter').value];
  return mapCatalog().flatMap(loc=>brands.map(brand=>{
+  if(loc.brand && loc.brand!==brand)return null;
   const codes=loc.codes||[loc.code],items=selected.filter(r=>mapCenterMatches({codes,brand},r));
   return mapLocationVisible(loc,items)?mapCenterModel(loc,brand,items,priorityData.sets):null;
  })).filter(Boolean);
@@ -105,8 +108,12 @@ function renderCenterMap(recompute=true){
  const regions=Object.entries(MAP_REGIONS).filter(([id])=>mapped.some(m=>m.region===id));
  if(mapRegion!=='islands'&&!regions.some(([id])=>id===mapRegion))mapRegion='islands';
  const shown=mapRegion==='islands'?mapped:mapped.filter(m=>m.region===mapRegion);
- const content=!mapped.length?empty('No mapped centers in this selection','Canvas audiences and unconfirmed locations are listed below.'):mapRegion==='islands'?geographicIslandsScene(mapped,regions):mapRegion==='metro'?geographicCenterScene(shown):LOCAL_AREAS[mapRegion]?localAreaScene(shown,mapRegion):`<div class="map-local-land"></div><div class="map-local-caption">${esc(MAP_REGIONS[mapRegion].name)}</div><div class="map-local-grid">${shown.map(m=>mapBadge(m)).join('')}</div>`;
- return `<div class="map-navigation"><div class="scope-switch"><button data-map-region="islands" class="${mapRegion==='islands'?'selected':''}">Islands</button>${regions.some(([id])=>id==='metro')?`<button data-map-region="metro" class="${mapRegion==='metro'?'selected':''}">Jabodetabek</button>`:''}${regions.some(([id])=>id==='makassar')?`<button data-map-region="makassar" class="${mapRegion==='makassar'?'selected':''}">Makassar</button>`:''}</div><div class="map-zoom"><button data-map-zoom="out" aria-label="Zoom out" ${mapZoom<=1?'disabled':''}>−</button><span>${Math.round(mapZoom*100)}%</span><button data-map-zoom="in" aria-label="Zoom in" ${mapZoom>=1.8?'disabled':''}>+</button><button data-map-zoom="reset">Reset</button></div></div><div class="map-viewport" tabindex="0" aria-label="Map viewport; use zoom buttons and scroll to explore"><div class="map-scene ${!mapped.length?'empty-map-scene':mapRegion==='islands'?'islands-scene':mapRegion==='metro'?'metro-scene':'local-scene'}" style="width:${mapZoom*100}%;--map-zoom:${mapZoom}">${content}</div></div><div id="mapHover" class="map-hover" role="status" hidden></div><div class="map-footer"><div class="map-legend"><span class="good">On track</span><span class="watch">Watch</span><span class="bad">Needs attention</span><span class="off">Inactive / building</span><span class="unknown">No score / outside filters</span></div><small>${LOCAL_AREAS[mapRegion]?'North up &middot; branch locations':'North up &middot; area-level pins'} &middot; <a href="https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/" target="_blank" rel="noopener">Map sources</a></small></div>${unmapped.length?`<details class="map-unmapped"><summary>Unmapped locations / preheat · ${unmapped.length}</summary><div>${unmapped.map(m=>`<button class="tone-${m.tone}" data-map-center="${esc(m.id)}">${esc(m.code)} · ${esc(m.label)}${m.alerts.length?' · '+m.alerts.length+' alerts':''}</button>`).join('')}</div></details>`:''}<details class="map-method"><summary>Map status rules</summary><p>Colors use the selected period and latest recorded ad delivery, not live Meta status. English costs use Analysis Settings; green requires all costs below 90% of target, Results → Leads ≥80%, sufficient spend and Results. Yellow: costs approach target or conversion <80%. Red: CPR/CPL >120% of target, CPB >133% of target, conversion <60%, or confirmed zero outcomes after sufficient spend. ${CostTargets.bookingRateGuide}. Missing reports, unknown delivery, mixed Results and small samples are unscored. SLSA needs its own center-scoped monthly targets. Alert counts use the separate seven-day action window; a green center can still contain an ad needing review.</p><p>Locations follow supplied addresses. CL.JU shares one report across three branches; Depok uses a city-level report for two supplied locations. Other unverified codes remain in Unmapped locations, never assigned to a guessed address. Visible locations follow the selected PIC, center and work filters. Specific account, campaign, search and key-message filters show only matching locations. Third-account ownership stays restricted to the assigned ad set. Makassar is a city-level marker, not a confirmed branch address. Pins represent approximate areas; label connectors retain their geographic anchor. Gray means confirmed inactive or under construction, not missing data.</p><p>Administrative boundaries: BPS / WFP / OCHA via geoBoundaries, CC BY 3.0 IGO (2020 boundaries, simplified for display). Island outlines: Natural Earth, public domain. Pin anchors are approximate interpretations of the supplied addresses; geographic shapes are not a street-navigation service.</p></details>`;
+ const districts=mapRegion==='bandung'?[...new Set(shown.map(m=>m.code))]:[];
+ const district=districts.includes(bandungDistrict)?bandungDistrict:districts[0];
+ const districtNav=districts.length>1?`<div class="scope-switch bandung-districts" role="group" aria-label="Bandung branches">${districts.map(code=>`<button type="button" data-bandung-district="${esc(code)}" aria-pressed="${district===code}" class="${district===code?'selected':''}">${code==='BDS'?'Setiabudi':'Merdeka'}</button>`).join('')}</div>`:'';
+ const atlas=mapRegion==='bandung'&&district==='BDS'?'setiabudi':mapRegion;
+ const content=!mapped.length?empty('No mapped centers in this selection','Canvas audiences and unconfirmed locations are listed below.'):mapRegion==='islands'?geographicIslandsScene(mapped,regions):mapRegion==='metro'?geographicCenterScene(shown):LOCAL_AREAS[atlas]?localAreaScene(shown,atlas):`<div class="map-local-land"></div><div class="map-local-caption">${esc(MAP_REGIONS[mapRegion].name)}</div><div class="map-local-grid">${shown.map(m=>mapBadge(m)).join('')}</div>`;
+ return `<div class="map-navigation"><div class="scope-switch"><button data-map-region="islands" class="${mapRegion==='islands'?'selected':''}">Islands</button>${regions.some(([id])=>id==='metro')?`<button data-map-region="metro" class="${mapRegion==='metro'?'selected':''}">Jabodetabek</button>`:''}${regions.some(([id])=>id==='makassar')?`<button data-map-region="makassar" class="${mapRegion==='makassar'?'selected':''}">Makassar</button>`:''}</div>${districtNav}<div class="map-zoom"><button data-map-zoom="out" aria-label="Zoom out" ${mapZoom<=1?'disabled':''}>−</button><span>${Math.round(mapZoom*100)}%</span><button data-map-zoom="in" aria-label="Zoom in" ${mapZoom>=1.8?'disabled':''}>+</button><button data-map-zoom="reset">Reset</button></div></div><div class="map-viewport" tabindex="0" aria-label="Map viewport; use zoom buttons and scroll to explore"><div class="map-scene ${!mapped.length?'empty-map-scene':mapRegion==='islands'?'islands-scene':mapRegion==='metro'?'metro-scene':'local-scene'}" style="width:${mapZoom*100}%;--map-zoom:${mapZoom}">${content}</div></div><div id="mapHover" class="map-hover" role="status" hidden></div><div class="map-footer"><div class="map-legend"><span class="good">On track</span><span class="watch">Watch</span><span class="bad">Needs attention</span><span class="off">Inactive / building</span><span class="unknown">No score / outside filters</span></div><small>${LOCAL_AREAS[mapRegion]?'North up &middot; branch locations':'North up &middot; area-level pins'} &middot; <a href="https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/" target="_blank" rel="noopener">Map sources</a></small></div>${unmapped.length?`<details class="map-unmapped"><summary>Unmapped locations / preheat · ${unmapped.length}</summary><div>${unmapped.map(m=>`<button class="tone-${m.tone}" data-map-center="${esc(m.id)}">${esc(m.code)} · ${esc(m.label)}${m.alerts.length?' · '+m.alerts.length+' alerts':''}</button>`).join('')}</div></details>`:''}<details class="map-method"><summary>Map status rules</summary><p>Colors use the selected period and latest recorded ad delivery, not live Meta status. English costs use Analysis Settings; green requires all costs below 90% of target, Results → Leads ≥80%, sufficient spend and Results. Yellow: costs approach target or conversion <80%. Red: CPR/CPL >120% of target, CPB >133% of target, conversion <60%, or confirmed zero outcomes after sufficient spend. ${CostTargets.bookingRateGuide}. Missing reports, unknown delivery, mixed Results and small samples are unscored. SLSA needs its own center-scoped monthly targets. Alert counts use the separate seven-day action window; a green center can still contain an ad needing review.</p><p>Locations follow supplied addresses. CL.JU shares one report across three branches; Depok uses a city-level report for two supplied locations. Other unverified codes remain in Unmapped locations, never assigned to a guessed address. Visible locations follow the selected PIC, center and work filters. Specific account, campaign, search and key-message filters show only matching locations. Third-account ownership stays restricted to the assigned ad set. Makassar is a city-level marker, not a confirmed branch address. Pins represent approximate areas; label connectors retain their geographic anchor. Gray means confirmed inactive or under construction, not missing data.</p><p>Administrative boundaries: BPS / WFP / OCHA via geoBoundaries, CC BY 3.0 IGO (2020 boundaries, simplified for display). Island outlines: Natural Earth, public domain. Pin anchors are approximate interpretations of the supplied addresses; geographic shapes are not a street-navigation service.</p></details>`;
 }
 function mapAlertContent(sets){
  const first=sets[0];
@@ -166,6 +173,11 @@ function scopedMapTable(){
 }
 
 const LOCAL_AREAS={
+ setiabudi:{
+  image:'__CITY_MAP_setiabudi__',name:'Bandung Setiabudi',province:'West Java',
+  pins:{BDS:[41.0556,53.3372,107.597383,-6.8784639]},scale:6.11,
+  landmarks:`__SETIABUDI_LANDMARKS__`
+ },
  "bandung": {
   "image": "__CITY_MAP_bandung__",
   "pins": {
@@ -229,12 +241,12 @@ const LOCAL_AREAS={
   "province": "Bali"
  }
 };
-function localAreaScene(models,region){
+function localAreaScene(models,region,interactive=true){
  const area=LOCAL_AREAS[region];
  const pinGroups=Object.entries(area.pins).map(([code,[x,y]])=>{
   const branches=models.filter(model=>model.code===code);
   if(!branches.length)return '';
-  const cards=branches.map(m=>`<button class="atlas-card tone-${m.tone}" data-map-center="${esc(m.id)}" aria-haspopup="dialog" aria-label="${esc(m.name+' · '+m.brand+' · '+m.label)}">
+  const cards=area.landmarks?branches.map(m=>setiabudiCard(m,interactive)).join(''):branches.map(m=>`<button class="atlas-card tone-${m.tone}" data-map-center="${esc(m.id)}" aria-haspopup="dialog" aria-label="${esc(m.name+' · '+m.brand+' · '+m.label)}">
    <span class="atlas-card-title"><i></i>${esc(m.name)} <small>${esc(code)}</small></span>
    <span>${esc(m.sites[0][1].split(',')[0])}</span>
    ${$('brandFilter').value==='ALL'?`<small>${esc(m.brand)}</small>`:''}
@@ -243,20 +255,44 @@ function localAreaScene(models,region){
   return `<div class="atlas-anchor" style="left:${x}%;top:${y}%"><span class="atlas-site" aria-hidden="true"><svg viewBox="0 0 66 75">${mapBuilding(33,48,.94)}</svg></span><div class="atlas-cards">${cards}</div></div>`;
  }).join('');
  return `<img class="atlas-terrain" src="${area.image}" alt="" draggable="false">
- <div class="atlas-heading"><small>${esc(area.province)}</small><strong>${esc(area.name)}</strong></div>
+ ${area.landmarks||''}<div class="atlas-heading"><small>${esc(area.province)}</small><strong>${esc(area.name)}</strong></div>
  <div class="atlas-north" aria-label="North up">N<span>▲</span></div>${pinGroups}
  <div class="atlas-scale" style="width:${area.scale}%">500 m</div>
  <div class="atlas-credit"><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>`;
 }
 
-function focusCityViewport(){
- const viewport=document.querySelector('.map-viewport');
+function focusCityViewport(viewport=document.querySelector('.map-viewport')){
  const pins=viewport?.querySelectorAll('.atlas-anchor');
  if(!pins?.length || viewport.scrollWidth<=viewport.clientWidth)return;
+ const branch=pins[0].querySelector('.setiabudi-card');
+ if(branch){
+  const anchor=pins[0],cards=branch.parentElement,site=anchor.querySelector('.atlas-site');
+  const left=anchor.offsetLeft+site.offsetLeft,right=anchor.offsetLeft+cards.offsetLeft+branch.offsetWidth;
+  viewport.scrollLeft=(left+right-viewport.clientWidth)/2;
+  return;
+ }
  const positions=Array.from(pins,p=>p.offsetLeft);
  viewport.scrollLeft=(Math.min(...positions)+Math.max(...positions)-viewport.clientWidth)/2;
 }
+function setiabudiCard(m,interactive){
+ const tag=interactive?'button':'div';
+ const action=interactive?` type="button" data-map-center="${esc(m.id)}" aria-haspopup="dialog"`:'';
+ const alerts=m.alerts.length;
+ return `<${tag}${action} class="setiabudi-card tone-${m.tone}">
+   <span class="setiabudi-brand">Sparks English · BDS</span>
+   <strong>Bandung Setiabudi</strong>
+   <span class="setiabudi-status"><i aria-hidden="true"></i>${esc(m.label)}${alerts?`<b>${alerts} ${alerts===1?'alert':'alerts'}</b>`:''}</span>
+ </${tag}>`;
+}
+function branchMapsUrl(m,name,address){
+ const pin=LOCAL_AREAS[m.atlas||m.region]?.pins[m.code];
+ return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(pin?pin[3]+','+pin[2]:'Sparks English '+name+' '+address);
+}
 function centerStreetMap(m){
+ if(m.atlas==='setiabudi'){
+  const [name,address]=m.sites[0];
+  return `<section class="center-location-view"><div class="center-location-heading"><div><h3>${esc(name)}</h3><p>${esc(address)}</p></div><a class="button secondary" href="${branchMapsUrl(m,name,address)}" target="_blank" rel="noopener">Open Google Maps ↗</a></div><div class="setiabudi-detail-viewport" tabindex="0" aria-label="Setiabudi map"><div class="local-scene">${localAreaScene([m],m.atlas,false)}</div></div></section>`;
+ }
  return `<section class="center-location-view">${m.brand==='SLSA'?'<p>Temporary shared Sparks English address</p>':''}${m.sites.map(([name,address])=>{const pin=LOCAL_AREAS[m.region]?.pins[m.code];const q=encodeURIComponent(pin?pin[3]+','+pin[2]:'Sparks English '+name+' '+address);return `<article><div class="center-location-heading"><div><h3>${esc(name)}</h3><p>${esc(address)}</p></div><a class="button secondary" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Open Google Maps ↗</a></div><iframe title="${esc(name)} street location" loading="lazy" src="https://maps.google.com/maps?q=${q}&output=embed" allowfullscreen></iframe></article>`;}).join('')}</section>`;
 }
 
@@ -269,12 +305,13 @@ function renderMapDetailBody(){
   const all=MetricScorecards.build(m.items,$('startFilter').value,$('endFilter').value,latestSourceDay()),end=all.length-mapWeekPage*4,weeks=all.slice(Math.max(0,end-4),end);
   return `<div class="map-week-controls"><div class="scope-switch">${Object.entries(SCORECARD_PAIRS).map(([id,p])=>`<button data-map-pair="${id}" class="${mapPair===id?'selected':''}">${p.label}</button>`).join('')}<button data-map-pair="spend" class="${mapPair==='spend'?'selected':''}">Spend</button></div><button class="text-button" data-map-weeks="older" ${end<=4?'disabled':''}>← Earlier</button><button class="text-button" data-map-weeks="newer" ${mapWeekPage===0?'disabled':''}>Later →</button></div>${weeks.length?`<div class="sc-grid">${(mapPair==='spend'?['spend','results']:SCORECARD_PAIRS[mapPair].keys).map(k=>scorecardTable(weeks,k,false,m.brand==='English')).join('')}</div>`:empty('No weekly data','Adjust the global date range or filters.')}<p class="mini-note">Week Num from Raw Data · WoW uses matching weekdays. * Incomplete reports. Operational colors use dashboard thresholds; no brand-wide monthly target is applied to an individual center.</p>`;
  }
- return `${LOCAL_AREAS[m.region]&&m.sites.length?'<button class="button secondary center-location-open" data-map-tab="location">View street location ↗</button>':''}${mapSummary(m)}<div class="map-detail-columns"><section><h3>Locations ${m.brand==='SLSA'?'<small>Temporary shared addresses</small>':''}</h3>${m.shared?'<p class="mini-note">Shared report. These outcomes cannot be attributed to individual branches.</p>':''}${m.sites.length?m.sites.map(([name,address])=>`<article class="map-address"><b>${esc(name)}</b><p>${esc(address)}</p><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Sparks English '+name+' '+address)}" target="_blank" rel="noopener">Open address ↗</a></article>`).join(''):`<p>${esc(m.locationNote||'Address not mapped yet.')}</p>`}</section><section><h3>Ad set alerts <small>Last 7 days</small></h3>${m.alerts.length?m.alerts.map(a=>`<button class="map-detail-alert" data-map-review="${esc(adsetIdentity(a.items[0]))}"><b>${esc(a.adset)}</b><span>${esc(a.issues[0]?.text)}</span><small>${esc(a.start)} – ${esc(a.end)}</small></button>`).join(''):'<p>No ad set alerts in this selection.</p>'}</section></div>`;
+ return `${LOCAL_AREAS[m.region]&&m.sites.length?'<button class="button secondary center-location-open" data-map-tab="location">View street location ↗</button>':''}${mapSummary(m)}<div class="map-detail-columns"><section><h3>Locations ${m.brand==='SLSA'?'<small>Temporary shared addresses</small>':''}</h3>${m.shared?'<p class="mini-note">Shared report. These outcomes cannot be attributed to individual branches.</p>':''}${m.sites.length?m.sites.map(([name,address])=>`<article class="map-address"><b>${esc(name)}</b><p>${esc(address)}</p><a href="${branchMapsUrl(m,name,address)}" target="_blank" rel="noopener">Open address ↗</a></article>`).join(''):`<p>${esc(m.locationNote||'Address not mapped yet.')}</p>`}</section><section><h3>Ad set alerts <small>Last 7 days</small></h3>${m.alerts.length?m.alerts.map(a=>`<button class="map-detail-alert" data-map-review="${esc(adsetIdentity(a.items[0]))}"><b>${esc(a.adset)}</b><span>${esc(a.issues[0]?.text)}</span><small>${esc(a.start)} – ${esc(a.end)}</small></button>`).join(''):'<p>No ad set alerts in this selection.</p>'}</section></div>`;
 }
 function refreshMapDetail(){
  const dialog=$('centerMapDialog');
  if(!dialog)return;
  $('mapDetailBody').innerHTML=renderMapDetailBody();
+ if(mapTab==='location')focusCityViewport(dialog.querySelector('.setiabudi-detail-viewport'));
  for(const button of dialog.querySelectorAll('nav [data-map-tab]')){
   const active=button.dataset.mapTab===mapTab;
   button.classList.toggle('selected',active);
@@ -311,6 +348,7 @@ function openMapCenter(id){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.bandungDistrict){bandungDistrict=b.dataset.bandungDistrict;mapZoom=1;refreshCenterMap(false);focusCityViewport();document.querySelector('.bandung-districts .selected')?.focus({preventScroll:true});return;}
  if(b.dataset.mapRegion){if(b.dataset.mapRegion==='makassar'){const ms=mapModels.filter(m=>m.code==='MKS');if(ms.length===1){openMapCenter(ms[0].id);return;}}mapRegion=b.dataset.mapRegion;mapZoom=1;refreshCenterMap(false);focusCityViewport();return;}
  if(b.dataset.mapZoom){mapZoom=b.dataset.mapZoom==='reset'?1:Math.max(1,Math.min(1.8,mapZoom+(b.dataset.mapZoom==='in'?.2:-.2)));refreshCenterMap(false);focusCityViewport();return;}
  if(b.dataset.mapCenter){b.classList.add('map-selected');openMapCenter(b.dataset.mapCenter);return;}

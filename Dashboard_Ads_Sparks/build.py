@@ -31,7 +31,8 @@ for marker, source in [('/* STYLES */', 'styles.css'), ('/* ANALYTICS */', 'anal
         content = content.replace('/* REPORT_SUMMARY */', (root / 'src/report-summary.js').read_text(encoding='utf-8'))
         content = content.replace('/* CONTENT_RANKING */', (root / 'src/content-ranking.js').read_text(encoding='utf-8'))
         content = content.replace('/* ACCOUNTS */', (root / 'src/accounts.js').read_text(encoding='utf-8'))
-        for city in ('bandung', 'yogya', 'surabaya', 'bali'):
+        content = content.replace('__SETIABUDI_LANDMARKS__', (root / 'src/city-maps/setiabudi.svg').read_text(encoding='utf-8').strip())
+        for city in ('bandung', 'setiabudi', 'yogya', 'surabaya', 'bali'):
             tile = (root / 'src/city-maps' / (city + '.webp')).read_bytes()
             content = content.replace('__CITY_MAP_' + city + '__', 'data:image/webp;base64,' + base64.b64encode(tile).decode('ascii'))
     shell = shell.replace(marker, content)
