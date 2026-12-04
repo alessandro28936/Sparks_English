@@ -6,7 +6,7 @@
  ok('My map contains only assigned center codes',mapModels.every(m=>A.MINE.includes(m.code))&&mapModels.length===A.MINE.length);
  ok('Unassigned centers hidden',!mapModels.some(m=>['TJD','BGR','BSD','DPK','CKR'].includes(m.code)));
  ok('Makassar is mapped, not unresolved',mapModels.some(m=>m.code==='MKS'&&m.region==='makassar'));
- ok('No invented Makassar branch address',mapModels.find(m=>m.code==='MKS').sites.length===0&&mapModels.find(m=>m.code==='MKS').locationNote.includes('city'));
+ ok('Sidoarjo is mapped in Java',mapModels.some(m=>m.code==='SDJ'&&m.region==='sidoarjo')&&MAP_REGIONS.sidoarjo.island==='java');
  ok('Sulawesi is visible for assigned MKS',!!document.querySelector('[data-island="sulawesi"]'));
  ok('Bali is hidden in My assignments',!document.querySelector('[data-island="bali"]'));
  const geo=code=>MapGeography.project(MAP_ANCHORS[code]);
@@ -36,6 +36,8 @@
  reset();mapRegion='islands';refreshCenterMap();
  const m=mapModels.find(m=>m.code==='MKS'),s=summaryAggregate(selected.filter(r=>r.center==='MKS'));
  ok('MKS metrics reconcile',m.s.spend===s.spend&&m.s.leads===s.leads&&m.s.booking===s.booking);
+ document.querySelector('.geo-region-pin[data-map-region="makassar"]').click();
+ ok('Makassar opens its local landmark scene',document.querySelectorAll('.map-scene .setiabudi-landmarks title').length===5);
  document.querySelector('[data-map-center="English|MKS"]').click();
  ok('Makassar click opens correct center',mapFocus.code==='MKS'&&$('centerMapDialog').open);
  $('centerMapDialog').close();reset();mapRegion='islands';refreshCenterMap();

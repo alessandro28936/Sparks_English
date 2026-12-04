@@ -19,11 +19,21 @@
  ok('Paid zero results red',state([make({results:0,leads:0,booking:0})]).tone==='bad');
  ok('SLSA weekly cells do not inherit English thresholds',scorecardCell(A.aggregate([make()]),'cpl','',false).includes('sc-neutral'));
  ok('SLSA without thresholds unscored',MapPerformance.classify(A.aggregate([make()]),[make()],null).tone==='unknown');
- ok('27 distinct branch locations including Setiabudi',new Set(CENTER_LOCATIONS.flatMap(x=>x.sites.map(([name])=>name))).size===27);
+ ok('30 distinct branch locations including Makassar and Sidoarjo',new Set(CENTER_LOCATIONS.flatMap(x=>x.sites.map(([name])=>name))).size===30);
  ok('CL.JU one shared location group',CENTER_LOCATIONS.filter(x=>x.code==='CL.JU').length===1&&CENTER_LOCATIONS.find(x=>x.code==='CL.JU').sites.length===3);
  const bds=CENTER_LOCATIONS.find(x=>x.code==='BDS');
  ok('Setiabudi and Serpong are separate',bds.region==='bandung'&&bds.brand==='English'&&CENTER_LOCATIONS.find(x=>x.code==='BSD').region==='metro');
- ok('Setiabudi uses the confirmed branch pin',branchMapsUrl(bds,...bds.sites[0]).endsWith('-6.8784639%2C107.597383'));
+ ok('Setiabudi uses the confirmed branch pin',googleMapsUrl(branchMapQuery(bds,bds.sites[0][1])).endsWith('-6.8784639%2C107.597383'));
+ const locationDoc=(code,index=0)=>new DOMParser().parseFromString(centerStreetMap(CENTER_LOCATIONS.find(m=>m.code===code),index),'text/html');
+ for(const loc of CENTER_LOCATIONS){
+  loc.sites.forEach((site,index)=>{
+   const doc=locationDoc(loc.code,index),embed=new URL(doc.querySelector('iframe').src),link=new URL(doc.querySelector('a').href);
+   ok('Google Maps destination '+loc.code+' '+site[0],embed.host==='maps.google.com'&&embed.searchParams.get('q')===link.searchParams.get('query')&&doc.querySelector('h3').textContent===site[0]);
+  });
+ }
+ for(const [code,pin] of [['MKS','-5.1462713,119.4203072'],['SDJ','-7.4344126,112.6944417']]){
+  ok(code+' opens confirmed Google Maps pin',new URL(locationDoc(code).querySelector('iframe').src).searchParams.get('q')===pin);
+ }
  ok('Setiabudi with no delivery in range uses normal empty state',mapCenterModel(bds,'English',[],[]).tone==='unknown');
  navigate('overview');
  const before=JSON.stringify({sel:selected.map(r=>r.day+'|'+A.adIdentity(r)),center:$('centerFilter').value,dates:[$('startFilter').value,$('endFilter').value],delivery:adsetDelivery});
