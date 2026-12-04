@@ -42,10 +42,16 @@ const MapGeography=(()=>{
   }
   return placed;
  }
- function metroTerrain(){
-  const shapes=MAP_BOUNDARIES.map((f,i)=>`<path d="${geometryPath(f,'metro')}" fill="${f.name.startsWith('Kota')?['#edf1e8','#e6ece1','#e8efdf'][i%3]:'#d5e5c9'}"/>`).join('');
-  const labels=[['TANGERANG',106.55,-6.30],['SOUTH TANGERANG',106.65,-6.365],['JAKARTA',106.82,-6.215],['BEKASI',107.08,-6.22],['DEPOK',106.86,-6.415],['BOGOR',106.85,-6.625]];
-  return `<svg viewBox="0 0 ${width} ${height}" class="map-geography" aria-label="Jabodetabek geographic administrative map, north up"><defs><pattern id="geoGrid" width="45" height="26" patternUnits="userSpaceOnUse"><path d="M0 13L22.5 0 45 13 22.5 26Z" fill="none" stroke="#a8c1b523"/></pattern></defs><rect width="1100" height="760" fill="#dcecea"/><rect width="1100" height="760" fill="url(#geoGrid)"/><g transform="translate(0 11)" fill="#93b09e" stroke="#93b09e" stroke-width="5">${MAP_BOUNDARIES.map(f=>`<path d="${geometryPath(f,'metro')}"/>`).join('')}</g><g class="map-districts" stroke="#a7bcaa" stroke-width="1.25" fill-rule="evenodd">${shapes}</g>${labels.map(([name,lon,lat])=>{const p=project([lon,lat]);return `<text x="${p.x}" y="${p.y}" text-anchor="middle" class="geo-city-name">${name}</text>`;}).join('')}<text x="475" y="98" class="geo-water-name">JAKARTA BAY</text><g transform="translate(1035 52)" class="geo-compass"><path d="M0 0L-7 21 0 16 7 21Z" fill="#3f6856"/><text x="0" y="-10" text-anchor="middle">N</text></g><g transform="translate(48 701)" class="geo-scale"><path d="M0-5V0H90V-5" fill="none" stroke="#668776" stroke-width="2"/><text x="45" y="20" text-anchor="middle">~ 10 km</text></g></svg>`;
+ let districtMarkup;
+ function metroDistricts(){
+  if(!districtMarkup){
+   districtMarkup=MAP_BOUNDARIES.map((f,i)=>{
+    const path=geometryPath(f,'metro');
+    const tint=['#c2d0af','#e6d7ae','#c1d9c1','#d9c8a7'][i%4];
+    return `<path d="${path}" transform="translate(0 3)" fill="none" stroke="#97a998" opacity=".39" stroke-width="3"/><path d="${path}" fill="${tint}" fill-opacity=".18" fill-rule="evenodd" stroke="#8ca18b" stroke-opacity=".65" stroke-width=".95"/>`;
+   }).join('');
+  }
+  return districtMarkup;
  }
  function decorativeIslands(){
   const paths=MAP_DECORATIVE_ISLANDS.map(p=>p.map(r=>ringPath(r,'islands')).join(''));
@@ -56,5 +62,5 @@ const MapGeography=(()=>{
   return `<svg viewBox="0 0 1100 580" class="map-geography map-terrain" aria-label="Island map with decorative Kalimantan and nearby islands"><rect width="1100" height="580" fill="#e4eeea"/>${decorativeIslands()}<g fill="#789c87" stroke="#789c87" stroke-width="3" transform="translate(0 10)">${islands.map(id=>`<path d="${MAP_ISLANDS[id].map(r=>ringPath(r,'islands')).join('')}"/>`).join('')}</g><g fill="#cddfb4" stroke="#f3f4dc" stroke-width="2">${islands.map(id=>`<path data-island="${id}" d="${MAP_ISLANDS[id].map(r=>ringPath(r,'islands')).join('')}"/>`).join('')}</g>${[['java','J A V A',107.6,-10.7],['bali','B A L I',115.2,-9.35],['sulawesi','S U L A W E S I',122.7,-5.8]].filter(x=>islands.includes(x[0])).map(([,name,lon,lat])=>{const p=project([lon,lat],'islands');return `<text class="map-island-label" x="${p.x}" y="${p.y}" text-anchor="middle">${name}</text>`;}).join('')}<text x="270" y="380" class="geo-water-name">JAVA SEA</text><g transform="translate(1040 55)" class="geo-compass"><path d="M0 0L-7 21 0 16 7 21Z" fill="#3f6856"/><text x="0" y="-10" text-anchor="middle">N</text></g></svg>`;
  }
  function connectors(placed,kind){return `<svg viewBox="0 0 1100 ${kind==='metro'?760:580}" class="geo-connectors" aria-hidden="true">${placed.map(p=>{const x=Math.max(p.x+8,Math.min(p.x+p.w-8,p.anchor.x)),y=Math.max(p.y+8,Math.min(p.y+p.h-8,p.anchor.y));return `<g class="tone-${p.tone}"><path d="M${p.anchor.x} ${p.anchor.y}L${x} ${y}" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="${p.anchor.x}" cy="${p.anchor.y}" r="5" fill="currentColor" stroke="white" stroke-width="2"/></g>`;}).join('')}</svg>`;}
- return {project,layout,metroTerrain,islandsTerrain,connectors};
+ return {project,layout,metroDistricts,islandsTerrain,connectors};
 })();

@@ -216,3 +216,45 @@ button.setiabudi-card:is(:hover,:focus-visible){outline:2px solid #45735c;outlin
   .local-scene:has(.setiabudi-landmarks) .atlas-cards:before{width:8px;left:-8px}
   .setiabudi-card{padding:8px 10px;gap:3px}
 }
+
+.map-viewport:has(.metro-scene){
+  --metro-height:clamp(490px,76svh,820px);
+  height:var(--metro-height);max-height:none;background:#e7ebdf;
+}
+.map-scene.metro-scene{
+  min-width:0;max-width:none;height:calc(var(--metro-height) * var(--map-zoom,1));
+  min-height:0;aspect-ratio:auto;margin:0;isolation:isolate;overflow:hidden;transition:none;animation:none;animation:none;animation:none;
+}
+.metro-terrain{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+.metro-terrain .metro-place{fill:#506a5e;stroke:#f2f2e5;stroke-width:4;paint-order:stroke;stroke-linejoin:round;letter-spacing:2px;font-size:13px;font-weight:650}
+.metro-heading,.metro-north,.metro-credit{position:absolute;z-index:2;background:#fafcf3ed;color:#284d3f}
+.metro-heading{top:14px;left:16px;display:flex;gap:12px;align-items:center;border-left:3px solid #54765c;border-radius:0 6px 6px 0;padding:6px 12px}
+.metro-heading strong{font-size:clamp(17px,1.5vw,23px);letter-spacing:-.6px}
+.metro-heading small{font-size:12px;border-left:1px solid #becdbd;padding-left:10px}
+.metro-north{top:13px;right:15px;display:grid;justify-items:center;font-size:10px;font-weight:700;padding:3px;border-radius:6px}
+.metro-north svg{width:18px;height:20px}
+.metro-credit{bottom:8px;right:10px;font-size:10px;padding:2px 5px;border-radius:4px}
+.metro-scale{font-size:11px;fill:#365c4e;font-weight:650}.metro-scale path{fill:none;stroke:#426754;stroke-width:2}
+.metro-stop{position:absolute;z-index:1;width:max-content;display:grid;background:#fffef9;border:1px solid #bbcabb;border-radius:8px;box-shadow:0 2px 0 #718c7560,0 3px 7px #2144341c}
+.metro-stop:focus-within,.metro-stop:hover{z-index:4}
+.metro-stop .metro-pin{
+  position:relative;display:flex;align-items:center;gap:6px;padding:4px 8px;min-height:30px;border:0;border-radius:7px;
+  box-shadow:none;background:transparent;transform:none;transition:none;line-height:1;font-family:inherit;white-space:nowrap;
+}
+.metro-stop .metro-pin+.metro-pin{border-top:1px solid #dee5d9;border-radius:0 0 7px 7px}
+.metro-stop .metro-pin:hover,.metro-stop .metro-pin:focus-visible{background:#eef4e8;outline:2px solid #4a715d;transform:none}
+.metro-pin b{color:#1f4134;font-size:14px;font-weight:750;letter-spacing:.01em}
+.metro-pin small{color:#4f6358;font-size:10px;font-weight:600}
+.metro-pin i{width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
+.metro-pin.tone-unknown i{background:white;border:1.5px dashed #688373}
+.metro-alert{display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:700;color:#a4402a}
+.metro-alert svg{width:12px;height:12px}
+.center-world .metro-preview{right:auto;bottom:auto;max-width:285px;width:max-content;line-height:1.35;padding:12px 15px}
+@media(max-width:650px){
+  .map-viewport:has(.metro-scene){--metro-height:clamp(465px,76svh,690px)}
+  .metro-stop .metro-pin{min-height:25px;gap:4px;padding:4px 5px}
+  .metro-pin b{font-size:12px}.metro-pin small{font-size:9px}
+  .metro-pin i{width:7px;height:7px}.metro-alert{font-size:10px}
+  .metro-heading{top:9px;left:8px;padding:4px 8px}.metro-north{top:7px;right:8px}
+  .metro-terrain .metro-place{font-size:10px;letter-spacing:1px}
+}

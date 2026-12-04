@@ -16,15 +16,23 @@
  ok('Metro has actual administrative polygons',MAP_BOUNDARIES.length===13&&MAP_BOUNDARIES.some(f=>f.name==='Kota Jakarta Utara'));
  document.querySelector('[data-map-region="metro"]').click();
  ok('My metro shows 9 geographic pins',document.querySelectorAll('.geo-center-pin').length===9);
- ok('Not a grid layout',!document.querySelector('.map-local-grid')&&!!document.querySelector('.geo-connectors'));
- const noOverlap=list=>list.every((a,i)=>list.every((b,j)=>i===j||a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y));
- const layout=models=>MapGeography.layout(models.filter(m=>MAP_ANCHORS[m.code]&&m.region==='metro').map(m=>({...m,anchor:geo(m.code)})));
- ok('My assignment labels do not overlap',noOverlap(layout(mapModels)));
+ const pinsFit=()=>{
+   const viewport=document.querySelector('.map-viewport');
+   const bounds=viewport.getBoundingClientRect();
+   const expected=mapModels.filter(m=>m.region==='metro');
+   const pins=[...viewport.querySelectorAll('.metro-pin')];
+   if(!expected.length||pins.length!==expected.length)return false;
+   const boxes=pins.map(pin=>pin.getBoundingClientRect());
+   return expected.every(m=>pins.some(p=>p.dataset.mapCenter===m.id))&&boxes.every((r,i)=>
+     r.width>0&&r.height>0&&r.left>=bounds.left&&r.right<=bounds.right+1&&r.top>=bounds.top&&r.bottom<=bounds.bottom+1&&
+     boxes.every((o,j)=>i===j||r.right<=o.left||o.right<=r.left||r.bottom<=o.top||o.bottom<=r.top));
+ };
+ ok('My assignment pins fit over the street map',!!document.querySelector('.metro-terrain image')&&pinsFit());
  scope='ALL';refreshCenterMap();
  ok('All assignments exposes other centers',mapModels.some(m=>m.code==='TJD')&&mapModels.some(m=>m.code==='BSD'));
- ok('All centers labels do not overlap',noOverlap(layout(mapModels)));
+ ok('All centers labels do not overlap',pinsFit());
  $('brandFilter').value='ALL';refreshCenterMap();
- ok('Two-brand labels do not overlap',noOverlap(layout(mapModels)));
+ ok('Two-brand labels do not overlap',pinsFit());
  reset();$('centerFilter').value='TBT';paint();
  ok('Single center filter limits pins',mapModels.length===1&&mapModels[0].code==='TBT');
  reset();const dates=[$('startFilter').value,$('endFilter').value];$('startFilter').value='2026-11-01';$('endFilter').value='2026-11-03';$('accountFilter').value='Third';paint();
