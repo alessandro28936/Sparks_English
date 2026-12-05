@@ -61,7 +61,7 @@ const MetroMap=(()=>{
   function pinButton(m,multi){
     const alerts=m.alerts.length;
     const alert=alerts?`<span class="metro-alert" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 1.5 15 14H1Z" fill="currentColor"/><path d="M8 5v4m0 1.5v1" stroke="white" stroke-width="1.7"/></svg>${alerts}</span>`:'';
-    return `<button type="button" class="metro-pin map-center-badge geo-center-pin tone-${m.tone}" data-map-center="${esc(m.id)}" aria-haspopup="dialog" aria-label="${esc(m.name+' · '+m.brand+' · '+m.label+' · '+alerts+' ad set alerts')}"><i aria-hidden="true"></i><b>${esc(m.code)}</b>${multi?`<small>${m.brand==='English'?'SE':'SLSA'}</small>`:m.code==='CL.JU'?'<small>Cluster</small>':''}${alert}</button>`;
+    return `<button type="button" class="metro-pin map-center-badge geo-center-pin tone-${m.tone}" data-map-center="${esc(m.id)}" aria-haspopup="dialog" aria-label="${esc(m.name+' · '+m.brand+' · '+m.label+' · '+alerts+' ad set alerts')}"><i aria-hidden="true"></i><b>${esc(m.code)}</b>${multi?`<small>${m.brand==='English'?'SE':'SLSA'}</small>`:m.cluster?'<small>Cluster</small>':''}${alert}</button>`;
   }
   function paint(scene,models){
     const w=scene.clientWidth,h=scene.clientHeight;
@@ -70,8 +70,9 @@ const MetroMap=(()=>{
     const brandLabels=$('brandFilter').value==='ALL';
     const byCode=new Map();
     for(const m of models){
-      if(!byCode.has(m.code))byCode.set(m.code,[]);
-      byCode.get(m.code).push(m);
+      const site=m.code==='TMN'?'TMI':m.code;
+      if(!byCode.has(site))byCode.set(site,[]);
+      byCode.get(site).push(m);
     }
     const groups=[...byCode.entries()].map(([code,items])=>({code,items,anchor:MapGeography.project(MAP_ANCHORS[code])}));
     const frame=fit(groups.map(g=>g.anchor),w,h);
@@ -89,7 +90,7 @@ const MetroMap=(()=>{
     groups.forEach((g,i)=>{stops[i].style.left=g.x+'px';stops[i].style.top=g.y+'px';});
     const marks=groups.map(g=>{
       const {p}=g,e=dock(g,p);
-      return `<g color="#629174"><path d="M${p.x} ${p.y}L${e.x} ${e.y}" stroke="#547a6b" opacity=".83" fill="none"/>${mapBuilding(p.x,p.y,small?.24:.34)}</g>`;
+      return `<g color="#629174"><path d="M${p.x} ${p.y}L${e.x} ${e.y}" stroke="#547a6b" opacity=".83" fill="none"/>${g.items[0].cluster?`<circle cx="${p.x}" cy="${p.y}" r="8" fill="#f3f6e9" stroke="#557466" stroke-dasharray="3 2"/><circle cx="${p.x}" cy="${p.y}" r="2.5" fill="#557466"/>`:mapBuilding(p.x,p.y,small?.24:.34)}</g>`;
     }).join('');
     const places=[['Jakarta Bay',106.84,-6.02],['Jakarta',106.826,-6.195],['Tangerang',106.62,-6.23],['Bekasi',107.06,-6.23],['Depok',106.838,-6.425],['Bogor',106.835,-6.615]];
     const labels=places.map(([name,lon,lat])=>{
@@ -99,7 +100,7 @@ const MetroMap=(()=>{
       return `<text x="${p.x}" y="${p.y}" class="metro-place" text-anchor="middle">${name.toUpperCase()}</text>`;
     }).join('');
     const km=small?5:10,bar=km*900/111.32*frame.scale;
-    scene.insertAdjacentHTML('afterbegin',`<svg class="metro-terrain" aria-hidden="true" viewBox="0 0 ${w} ${h}"><g transform="translate(${frame.dx} ${frame.dy}) scale(${frame.scale})"><image href="${streets}" x="${northwest.x}" y="${northwest.y}" width="${southeast.x-northwest.x}" height="${southeast.y-northwest.y}" preserveAspectRatio="none"/>${MapGeography.metroDistricts()}</g>${labels}${marks}<g transform="translate(16 ${h-17})" class="metro-scale"><path d="M0-4v4h${bar}v-4"/><text x="${bar+7}" y="3">${km} km</text></g></svg><div class="metro-heading"><strong>Jabodetabek</strong><small>${groups.length} ${groups.length===1?'center':'centers'}</small></div><div class="metro-north" aria-label="North up">N<svg viewBox="0 0 20 24"><path d="M10 1 18 21 10 16Z" fill="#8aa394"/><path d="M10 1 2 21 10 16Z" fill="#315f4f"/></svg></div><span class="metro-credit"><a target="_blank" rel="noopener" href="https://openfreemap.org/">OpenFreeMap</a> · <a target="_blank" rel="noopener" href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></span>`);
+    scene.insertAdjacentHTML('afterbegin',`<svg class="metro-terrain" aria-hidden="true" viewBox="0 0 ${w} ${h}"><g transform="translate(${frame.dx} ${frame.dy}) scale(${frame.scale})"><image href="${streets}" x="${northwest.x}" y="${northwest.y}" width="${southeast.x-northwest.x}" height="${southeast.y-northwest.y}" preserveAspectRatio="none"/>${MapGeography.metroDistricts()}</g>${labels}${marks}<g transform="translate(16 ${h-17})" class="metro-scale"><path d="M0-4v4h${bar}v-4"/><text x="${bar+7}" y="3">${km} km</text></g></svg><div class="metro-heading"><strong>Jabodetabek</strong><small>${groups.length} ${groups.length===1?'location':'locations'}</small></div><div class="metro-north" aria-label="North up">N<svg viewBox="0 0 20 24"><path d="M10 1 18 21 10 16Z" fill="#8aa394"/><path d="M10 1 2 21 10 16Z" fill="#315f4f"/></svg></div><span class="metro-credit"><a target="_blank" rel="noopener" href="https://openfreemap.org/">OpenFreeMap</a> · <a target="_blank" rel="noopener" href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></span>`);
     if(focus)[...scene.querySelectorAll('[data-map-center]')].find(b=>b.dataset.mapCenter===focus)?.focus({preventScroll:true});
   }
   function mount(scene,models){

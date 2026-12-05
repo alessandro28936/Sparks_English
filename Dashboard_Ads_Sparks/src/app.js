@@ -156,7 +156,7 @@ async function sync(snapshot=null){
     raw=data;rows=nextRows;reportSummaryIndex=nextReports;reportSummaryError=reportError;
     if(results[1].status==='fulfilled'){
       knowledge=results[1].value;knowledgeError='';
-      for(const r of knowledge){const vs=Object.values(r),code=String(vs[0]||'');if(/^[A-Z]{2,3}(?:\.[A-Z]+)?$/.test(code)&&code!=='BDS'&&vs[1])labels[code]=vs[1];}
+      for(const r of knowledge){const vs=Object.values(r),code=String(vs[0]||'');if(/^[A-Z]{2,3}(?:\.[A-Z]+)?$/.test(code)&&code!=='BDS'&&vs[1])labels[code]=code==='CL.JU'?A.LABELS[code]:vs[1];}
     }else knowledgeError='Knowledge belum tersinkron; definisi yang sudah dipelajari tetap digunakan.';
     updateOptions();
     const dates=rows.map(r=>r.day).filter(Boolean).sort();

@@ -258,3 +258,5 @@ button.setiabudi-card:is(:hover,:focus-visible){outline:2px solid #45735c;outlin
   .metro-heading{top:9px;left:8px;padding:4px 8px}.metro-north{top:7px;right:8px}
   .metro-terrain .metro-place{font-size:10px;letter-spacing:1px}
 }
+.atlas-area-reports{position:absolute;top:16px;right:65px;display:grid;gap:4px;max-width:42%}
+.atlas-area-reports .atlas-card{position:static;width:auto}

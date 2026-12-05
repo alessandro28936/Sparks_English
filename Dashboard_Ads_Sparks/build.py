@@ -34,7 +34,7 @@ for marker, source in [('/* STYLES */', 'styles.css'), ('/* ANALYTICS */', 'anal
         for city in ('setiabudi', 'makassar', 'sidoarjo'):
             overlay = (root / 'src/city-maps' / (city + '.svg')).read_text(encoding='utf-8').strip()
             content = content.replace('__' + city.upper() + '_LANDMARKS__', overlay)
-        for city in ('bandung', 'setiabudi', 'yogya', 'surabaya', 'bali', 'makassar', 'sidoarjo', 'jabodetabek'):
+        for city in ('bandung', 'setiabudi', 'yogya', 'surabaya', 'bali', 'makassar', 'sidoarjo', 'jabodetabek', 'medan', 'semarang'):
             tile = (root / 'src/city-maps' / (city + '.webp')).read_bytes()
             content = content.replace('__CITY_MAP_' + city + '__', 'data:image/webp;base64,' + base64.b64encode(tile).decode('ascii'))
     shell = shell.replace(marker, content)
