@@ -285,10 +285,19 @@ function kpiPerformance(s,key){
   return (key==='leadRate'?reading.value>=target:reading.value<=target)?'good':'bad';
 }
 function kpis(){
-  const t=summaryAggregate(selected),bad=t.cpr!==null&&t.cpr>config.target;
-  const m=k=>summaryMetric(t,k,['leads','booking'].includes(k)?integer:k.startsWith('cp')?money:percent);
-  const items=[['Total spend',money(t.spend),`${integer(creatives.length)} ad · ${integer(t.days.size)} hari dengan data`],['Results',integer(t.results),t.mixed?'Mixed result types · see CPR breakdown':esc([...t.types][0]||'Jenis Results belum tercatat')],['Leads',m('leads').html,m('leads').note||''],['CPR',t.mixed?resultTypeSummary(selected,'cpr'):money(t.cpr),t.mixed?'Calculated separately for each result type':t.cpr===null?'Belum ada Results':`${percent(Math.abs(t.cpr/config.target-1)*100)} ${bad?'di atas':'di bawah'} target`],['CPL',m('cpl').html,m('cpl').note||''],['Booking',m('booking').html,m('booking').note||''],['Cost per Booking',m('cpb').html,m('cpb').note||''],['Leads → Booking (%)',m('bookingRate').html,m('bookingRate').note||''],['Results → Leads (%)',t.mixed?resultTypeSummary(selected,'leadRate'):m('leadRate').html,t.mixed?'Calculated separately for each result type':m('leadRate').note||'']];
-  return `<div class="kpis">${items.map(([label,value,sub],i)=>`<article class="kpi performance-${kpiPerformance(t,['spend','results','leads','cpr','cpl','booking','cpb','bookingRate','leadRate'][i])}" data-kpi="${['spend','results','leads','cpr','cpl','booking','cpb','bookingRate','leadRate'][i]}" data-open-scorecard="${['spend','results','leads','cpr','cpl','booking','cpb','bookingRate','leadRate'][i]}" tabindex="0" role="link" aria-label="${label}: open Metric Scorecards" title="Open Metric Scorecards"><div class="label">${label}<span>${['&#8599;','&#9673;','&#9831;','&#9678;','&#8600;','&#9636;','&#8600;','%','%'][i]}</span></div><div class="value">${value}</div><small>${sub}</small></article>`).join('')}</div>${summaryCoveragePanel(t)}`;
+  const t=summaryAggregate(selected);
+  const cards=[
+    ['spend','Total spend',money(t.spend)],
+    ['results','Results',integer(t.results)],
+    ['leads','Leads',summaryMetric(t,'leads',integer).html],
+    ['cpr','CPR',t.mixed?resultTypeSummary(selected,'cpr'):money(t.cpr)],
+    ['cpl','CPL',summaryMetric(t,'cpl',money).html],
+    ['booking','Booking',summaryMetric(t,'booking',integer).html],
+    ['cpb','Cost per Booking',summaryMetric(t,'cpb',money).html],
+    ['bookingRate','Leads &rarr; Booking (%)',summaryMetric(t,'bookingRate',percent).html],
+    ['leadRate','Results &rarr; Leads (%)',t.mixed?resultTypeSummary(selected,'leadRate'):summaryMetric(t,'leadRate',percent).html]
+  ];
+  return `<div class="kpis">${cards.map(([key,label,value])=>`<article class="kpi performance-${kpiPerformance(t,key)}" data-kpi="${key}" data-open-scorecard="${key}" tabindex="0" role="link" aria-label="${label}: open Metric Scorecards" title="Open Metric Scorecards"><div class="label">${label}<span aria-hidden="true">&#8599;</span></div><div class="value">${value}</div></article>`).join('')}</div>${summaryCoveragePanel(t)}`;
 }
 function renderOverview(){
   priorityData=buildPriorities();
