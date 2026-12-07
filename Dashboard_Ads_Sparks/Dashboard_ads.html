@@ -2514,7 +2514,8 @@ function renderAccountComparison(){
 }
 
 /* Ad set totals and expandable ad rows share the current dashboard filters. */
-let adsetMetric='cpr',adsetOrder='best',adsetDelivery='active',adsetDetails=[];
+const DEFAULT_ADSET_DELIVERY='all';
+let adsetMetric='cpr',adsetOrder='best',adsetDelivery=DEFAULT_ADSET_DELIVERY,adsetDetails=[];
 const expandedAdsets=new Set();
 const ADSET_METRICS=[['cpr','CPR',true],['cpl','CPL',true],['cpb','CPB',true],['results','Results',false],['leads','Leads',false],['booking','Booking',false],['leadRate','Results → Leads (%)',false],['bookingRate','Leads → Booking (%)',false]];
 const adsetIdentity=r=>JSON.stringify([r.brand,r.account,r.campaign,r.adset]);
@@ -2624,7 +2625,7 @@ function adsetMetricCells(g,share,peers=[],options={}){
 }
 function renderAdsetPerformance(){
   const groups=adsetPerformanceData(),metric=ADSET_METRICS.find(m=>m[0]===adsetMetric)||ADSET_METRICS[0],total=groups.reduce((n,g)=>n+g.spend,0);
-  const controls=`<div class="adset-controls"><label for="adsetDelivery">Delivery<select id="adsetDelivery">${[['active','Active ads'],['inactive','Inactive ads'],['all','All ads']].map(([key,label])=>`<option value="${key}" ${key===adsetDelivery?'selected':''}>${label}</option>`).join('')}</select></label><label for="adsetMetric">Rank by<select id="adsetMetric">${ADSET_METRICS.map(([key,label])=>`<option value="${key}" ${key===adsetMetric?'selected':''}>${label}</option>`).join('')}</select></label><label for="adsetOrder">Order<select id="adsetOrder"><option value="best" ${adsetOrder==='best'?'selected':''}>Best first</option><option value="worst" ${adsetOrder==='worst'?'selected':''}>Worst first</option></select></label></div>`;
+  const controls=`<div class="adset-controls"><label for="adsetDelivery">Delivery<select id="adsetDelivery">${[['all','All ads'],['active','Active ads'],['inactive','Inactive ads']].map(([key,label])=>`<option value="${key}" ${key===adsetDelivery?'selected':''}>${label}</option>`).join('')}</select></label><label for="adsetMetric">Rank by<select id="adsetMetric">${ADSET_METRICS.map(([key,label])=>`<option value="${key}" ${key===adsetMetric?'selected':''}>${label}</option>`).join('')}</select></label><label for="adsetOrder">Order<select id="adsetOrder"><option value="best" ${adsetOrder==='best'?'selected':''}>Best first</option><option value="worst" ${adsetOrder==='worst'?'selected':''}>Worst first</option></select></label></div>`;
   const heading=section('Ad set Performance',`Selected period: ${esc($('startFilter').value)} / ${esc($('endFilter').value)} | Actions: last 7 days`,controls);
   if(!groups.length)return heading+`<section class="card adset-performance">${empty('No '+(adsetDelivery==='all'?'matching':adsetDelivery)+' ads','Change Delivery or the date range to see other ads.')}</section>`;
   return heading+`<section class="card adset-performance"><div class="adset-legend"><span class="good">Meets target</span><span class="warning" title="CPB >Rp300,000–Rp400,000">CPB warning</span><span class="review" title="CPB >Rp400,000–Rp500,000">CPB review</span><span class="bad" title="CPB >Rp500,000; other metrics outside target">Outside limit</span><span>Gray: unavailable or no comparison</span></div><div class="table-wrap"><table><thead><tr><th>Ad set / ad name</th><th class="num" title="Active ads in this ad set, based on the latest recorded status in the selected period. Search and key-message filters do not reduce this capacity count. Maximum: 7 active ads.">Active ads</th><th>Rank · ${esc(metric[1])}</th><th class="num" title="Publish age of each ad; the parent row shows the youngest–oldest range.">Ad age</th>${AD_PERIOD_METRICS.map(([,k])=>`<th class="num">${k}</th>`).join('')}</tr></thead><tbody>${groups.map(g=>{
@@ -3258,7 +3259,7 @@ for(const [code,name,area,region,members] of [
 const MAP_REGIONS={medan:{name:'Medan',point:[98.680,3.594],island:'sumatra'},semarang:{name:'Semarang',point:[110.420,-6.985],island:'java'},metro:{name:'Jabodetabek',point:[106.82,-6.22],island:'java'},bandung:{name:'Bandung',point:[107.61,-6.91],island:'java'},yogya:{name:'Yogyakarta',point:[110.37,-7.79],island:'java'},surabaya:{name:'Surabaya',point:[112.74,-7.27],island:'java'},bali:{name:'Bali - Kuta',point:[115.17,-8.72],island:'bali'},makassar:{name:'Makassar - MKS',point:MAP_ANCHORS.MKS,island:'sulawesi'},sidoarjo:{name:'Sidoarjo - SDJ',point:MAP_ANCHORS.SDJ,island:'java'}};
 let mapRegion='islands',mapZoom=1,mapFocus=null,mapTab='summary',mapPair='leads',mapWeekPage=0,mapAdDetails=[],mapModels=[],mapPreviewId=null;
 let bandungDistrict='BDS';
-let mapTableState={delivery:'active',metric:'cpr',order:'best',expanded:new Set()};
+let mapTableState={delivery:DEFAULT_ADSET_DELIVERY,metric:'cpr',order:'best',expanded:new Set()};
 const MapPerformance=(()=>{
  function classify(s,items,thresholds={cpr:config.target,cpl:config.cplTarget,cpb:300000}){
   if(!items.length)return {tone:'unknown',label:'No data in selection',reason:'No matching rows. This does not mean the center is inactive.'};
@@ -3779,7 +3780,7 @@ function drawCenterDialog(dialog){
 }
 function openCenterDialog(model,meetingTrigger=null){
  mapFocus=model;mapTab='summary';mapWeekPage=0;mapAdDetails=[];
- mapTableState={delivery:'active',metric:'cpr',order:'best',expanded:new Set()};
+ mapTableState={delivery:DEFAULT_ADSET_DELIVERY,metric:'cpr',order:'best',expanded:new Set()};
  const dialog=$('centerMapDialog');
  dialog.dataset.origin=meetingTrigger?'meeting':'map';
  dialog.dataset.costKey=meetingTrigger?.closest('[data-cost-key]')?.dataset.costKey||'';

@@ -61,7 +61,7 @@ for(const [code,name,area,region,members] of [
 const MAP_REGIONS={medan:{name:'Medan',point:[98.680,3.594],island:'sumatra'},semarang:{name:'Semarang',point:[110.420,-6.985],island:'java'},metro:{name:'Jabodetabek',point:[106.82,-6.22],island:'java'},bandung:{name:'Bandung',point:[107.61,-6.91],island:'java'},yogya:{name:'Yogyakarta',point:[110.37,-7.79],island:'java'},surabaya:{name:'Surabaya',point:[112.74,-7.27],island:'java'},bali:{name:'Bali - Kuta',point:[115.17,-8.72],island:'bali'},makassar:{name:'Makassar - MKS',point:MAP_ANCHORS.MKS,island:'sulawesi'},sidoarjo:{name:'Sidoarjo - SDJ',point:MAP_ANCHORS.SDJ,island:'java'}};
 let mapRegion='islands',mapZoom=1,mapFocus=null,mapTab='summary',mapPair='leads',mapWeekPage=0,mapAdDetails=[],mapModels=[],mapPreviewId=null;
 let bandungDistrict='BDS';
-let mapTableState={delivery:'active',metric:'cpr',order:'best',expanded:new Set()};
+let mapTableState={delivery:DEFAULT_ADSET_DELIVERY,metric:'cpr',order:'best',expanded:new Set()};
 const MapPerformance=(()=>{
  function classify(s,items,thresholds={cpr:config.target,cpl:config.cplTarget,cpb:300000}){
   if(!items.length)return {tone:'unknown',label:'No data in selection',reason:'No matching rows. This does not mean the center is inactive.'};
@@ -406,7 +406,7 @@ function drawCenterDialog(dialog){
 }
 function openCenterDialog(model,meetingTrigger=null){
  mapFocus=model;mapTab='summary';mapWeekPage=0;mapAdDetails=[];
- mapTableState={delivery:'active',metric:'cpr',order:'best',expanded:new Set()};
+ mapTableState={delivery:DEFAULT_ADSET_DELIVERY,metric:'cpr',order:'best',expanded:new Set()};
  const dialog=$('centerMapDialog');
  dialog.dataset.origin=meetingTrigger?'meeting':'map';
  dialog.dataset.costKey=meetingTrigger?.closest('[data-cost-key]')?.dataset.costKey||'';

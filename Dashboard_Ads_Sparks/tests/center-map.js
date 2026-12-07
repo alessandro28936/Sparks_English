@@ -65,8 +65,11 @@
  ok('Popup has matching ad sets',mapAdDetails.length>0&&mapAdDetails.every(a=>a.center==='CBN'));
  const toggle=$('mapDetailBody').querySelector('[data-adset-toggle]');toggle.click();ok('Scoped expansion works',!!$('mapDetailBody').querySelector('.adset-child'));
  const ad=$('mapDetailBody').querySelector('[data-detail]');ok('Scoped ad identity resolves',!!findCreative(ad.dataset.detail));ad.click();ok('Ad detail opens above center',$('detailDialog').open);$('detailDialog').close();
- const delivery=$('mapDetailBody').querySelector('#map_adsetDelivery');delivery.value='all';delivery.dispatchEvent(new Event('change',{bubbles:true}));ok('Popup delivery changes stay scoped',mapTableState.delivery==='all'&&adsetDelivery==='active');
+ const delivery=$('mapDetailBody').querySelector('#map_adsetDelivery');ok('Both tables default to All ads',delivery.value==='all'&&$('adsetDelivery').value==='all');
+ delivery.value='active';delivery.dispatchEvent(new Event('change',{bubbles:true}));ok('Popup delivery changes stay scoped',mapTableState.delivery==='active'&&adsetDelivery==='all');
  document.querySelector('[data-map-close]').click();
+ document.querySelector('[data-map-center="English|CBN"]').click();document.querySelector('[data-map-tab="sets"]').click();
+ ok('Reopened center defaults to All ads',$('map_adsetDelivery').value==='all');document.querySelector('[data-map-close]').click();
  ok('Overview selection unchanged',before===JSON.stringify({sel:selected.map(r=>r.day+'|'+A.adIdentity(r)),center:$('centerFilter').value,dates:[$('startFilter').value,$('endFilter').value],delivery:adsetDelivery}));
  document.querySelector('[data-map-alerts]').click();ok('Map contains action alerts',!$('mapAlertTray').hidden&&$('mapAlertTray').querySelectorAll('[data-priority-set]').length===priorityData.sets.length);
  const first=priorityData.sets[0];
