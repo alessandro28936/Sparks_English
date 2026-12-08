@@ -4,6 +4,12 @@
 
 Install the bound script with Activate-Import.html. In Apps Script, add Google Sheets API under Services using the identifier `Sheets` to enable batched writes. The built-in Spreadsheet service also supports the same workflow. Save and reopen the upload dialog. Large Meta CSVs use lossless gzip when supported. The confirmation reuses the per-user preview upload for up to ten minutes and resends the same file if the cache expires. Both paths validate the file fingerprint before writing. The Import Log records planning, backup and write/apply time for changed imports. Use the dialog elapsed time for click-to-confirmed duration.
 
+## Sparks English sales updates
+
+For Sparks English, open **Sparks Import → Ambil pembaruan sales** in Centers. Select the dates and click **Preview** to compare the supervisor’s **RAW_DAILY** with **Copy of Daily Report**. The preview shows additions, corrections and removals across all centers and Canvas. Click **Import** to apply it. Dates without any supervisor records are skipped. The user running the importer needs read access to the supervisor’s workbook.
+
+In the dashboard, **Data Issues → Cek selisih** compares a complete ad set for the filtered dates. Choose the sales copy in Centers or a local CSV exported from the supervisor’s RAW_DAILY. Both use **Leads** and **Bookings by Booking Date**. Open a date for creative codes and location-unassigned outcomes.
+
 ## SLSA imports
 
 - **Sparks Import → Upload CSV → SLSA** loads the daily Meta export into the shared **Raw Data**. Campaign, Ad Set and Ad IDs stay as text. The source accepts only SLSA-tagged ads.

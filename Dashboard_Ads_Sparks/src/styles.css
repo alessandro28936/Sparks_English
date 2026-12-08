@@ -367,3 +367,28 @@ body.assignment-view main>.filter-panel,.assignment-view #exportButton{display:n
   gap: 4px 12px;
 }
 .issue-guide-links .text-button { padding: 4px 0; }
+.sales-controls {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.sales-controls label { display: grid; gap: 5px; min-width: 0; flex: 1 1 170px; }
+.sales-controls label:first-child { flex: 3 1 280px; }
+.sales-controls select, .sales-controls input { width: 100%; min-width: 0; }
+.sales-controls button { min-height: 40px; }
+.sales-result-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0; }
+.sales-result-head label { display: inline-flex; align-items: center; gap: 6px; }
+.sales-result-head input { width: auto; }
+.sales-compare { max-height: 480px; margin-bottom: 8px; }
+.sales-compare table { width: 100%; min-width: 620px; font-variant-numeric: tabular-nums; }
+.sales-compare thead th { text-align: right; position: static; }
+.sales-compare thead { position: sticky; top: 0; z-index: 1; }
+.sales-compare thead th[colspan] { text-align: center; border-bottom: 1px solid var(--line); }
+.sales-compare th:first-child, .sales-compare td[colspan] { text-align: left; }
+.sales-compare td { text-align: right; }
+.sales-compare .sales-difference { color: var(--red); font-weight: 700; }
+.sales-compare tr[hidden] { display: none; }
+.sales-codes { list-style: none; margin: 8px 0; padding: 0; }
+.sales-codes li { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 5px 0; }
+.sales-codes strong { overflow-wrap: anywhere; }

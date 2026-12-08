@@ -59,6 +59,7 @@ function workspaceMatches(r){
 }
 function selectPic(pic){
   if(!Object.hasOwn(PIC_ASSIGNMENTS,pic)&&pic!=='ALL')return;
+  if(pic==='ALL'){mapRegion='islands';mapZoom=1;NationalMap.reset();}
   scope=pic;
   setWorkView(pic==='ALL'?'centers':workView);
 }

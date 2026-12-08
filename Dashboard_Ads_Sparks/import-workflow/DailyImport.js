@@ -19,7 +19,7 @@ function dailyBase(r){return JSON.stringify([dateKey(r[0]),...r.slice(1,4).map(v
 function dailyContext(r){return JSON.stringify([dailyAccount(r),...r.slice(27,31).map(v=>String(v??'').trim())]);}
 function dailyKey(r){return dailyBase(r)+'|'+dailyContext(r);}
 function dailyLabel(value){const s=String(value??'').trim();return !s||/^(?:'?[-–—]|n\/a|null|none)$/i.test(s)||/^#(?:REF!|N\/A|VALUE!|DIV\/0!|ERROR!|NAME\?|NUM!|SPILL!)/i.test(s)?'':s;}
-function prepareDaily(data,mode,start,end){
+function prepareDaily(data,mode,start,end,fromSalesSheet=false){
  if(!['upsert','replace'].includes(mode))throw Error('Mode tidak valid.');
  const names=[...DAILY_HEADERS,...DAILY_IDS],headers=(data[0]||[]).map(h=>{h=String(h).trim();return /^date$/i.test(h)?'calendar_date':names.find(n=>n.toLowerCase()===h.toLowerCase())||h;});
  if(headers.some(h=>!h)||new Set(headers).size!==headers.length)throw Error('Header kosong atau duplikat.');
@@ -31,11 +31,14 @@ function prepareDaily(data,mode,start,end){
   if(v.length!==headers.length)throw Error('Jumlah kolom tidak sesuai pada baris '+(i+1));
   const obj=Object.fromEntries(headers.map((h,j)=>[h,v[j]])),r=Array(31).fill('');
   const day=dateKey(obj.calendar_date);if(day<'2026-07-01')throw Error('Baris '+(i+1)+' sebelum 1 Juli 2026. Export hanya Juli dan seterusnya.');r[0]=serialDate(day);
-  for(let j=1;j<4;j++){r[j]=String(obj[DAILY_HEADERS[j]]||'').trim();if(!r[j])throw Error(DAILY_HEADERS[j]+' kosong pada baris '+(i+1));}
+  for(let j=1;j<4;j++){r[j]=String(obj[DAILY_HEADERS[j]]||'').trim();if(!r[j]&&!(fromSalesSheet&&j===1))throw Error(DAILY_HEADERS[j]+' kosong pada baris '+(i+1));}
   if(/(?:^|[^A-Z0-9])SLSA(?:$|[^A-Z0-9])/i.test(r[2]))throw Error('Daily Report ini untuk Sparks English. Data SLSA memakai sheet Daily Report SLSA.');
   // Previously confirmed typo: preserve its correction on re-import, scoped to this report identity.
   if(day==='2026-11-09'&&/^(?:CL\.)?JU_T_D_W_TA$/i.test(r[2])&&r[3]==='VEXTR_30/')r[3]='VEXTR_30';
-  for(let j=4;j<17;j++)r[j]=dailyNumber(obj[DAILY_HEADERS[j]],DAILY_HEADERS[j],i+1,[8,11,14,15].includes(j));
+  for(let j=4;j<17;j++){
+   const value=obj[DAILY_HEADERS[j]],count=j===11||j===14;
+   r[j]=fromSalesSheet&&count&&(value===''||value==null)?0:dailyNumber(value,DAILY_HEADERS[j],i+1,[8,11,14,15].includes(j));
+  }
   DAILY_IDS.forEach((h,j)=>{if(!provided[j])return;const s=String(obj[h]||'').trim();r[26+j]=j?importId(s,h,i+1):s;if(!j&&s&&!['Main','Secondary','Third'].includes(s))throw Error('Account Group harus Main, Secondary atau Third: baris '+(i+1));});
   if(/(?:^|_)TA(?:_|$)/i.test(r[2])&&r[26]&&r[26]!=='Third')throw Error('_TA adalah Third account: baris '+(i+1));
   if(r[30]&&!r[27])throw Error('Ad ID memerlukan Account ID: baris '+(i+1));
@@ -59,20 +62,27 @@ function dailyPreview(p){
  try{const sheet=book().getSheetByName(DAILY_TAB);if(!sheet)throw Error(DAILY_TAB+' tidak ditemukan.');const window=dailyReadWindow(sheet,p),delta=dailyDelta(window.old,p);return dailySummary(p)+'\nPerubahan: '+delta.changes.length+' baris diperbarui, '+delta.clear.length+' baris lama diganti. Total sesudah import: '+(window.prefixCount+delta.count)+' baris.\n'+delta.labels.length+' Key Messages dari baris yang diganti akan disimpan di Daily Report Labels.';}
  finally{lock.releaseLock();}
 }
+function dailyDataRow_(row){return !!row[0]&&!(row[0]===DAILY_HEADERS[0]&&row[2]===DAILY_HEADERS[2]&&row[3]===DAILY_HEADERS[3]);}
 function dailyReadWindow(sheet,p){
- const last=sheet.getLastRow(),header=sheet.getRange(1,1,1,31).getValues()[0];
- if(last<2)return {old:[header],offset:0,prefixCount:0};
+ const last=sheet.getLastRow(),physicalHeader=sheet.getRange(1,1,1,Math.min(sheet.getMaxColumns(),31)).getValues()[0];
+ const idColumn=physicalHeader.indexOf(DAILY_IDS[0]);
+ if(![21,26].includes(idColumn)||!DAILY_IDS.every((name,i)=>physicalHeader[idColumn+i]===name))throw Error('Posisi kolom ID tidak dikenali di '+DAILY_TAB+'. Periksa header V:Z atau AA:AE.');
+ const width=idColumn+5;
+ const canonical=row=>idColumn===21?[...row.slice(0,21),'','','','','',...row.slice(21,26)]:row;
+ const header=canonical(physicalHeader);
+ if(last<2)return {old:[header],offset:0,prefixCount:0,width};
  // Scan only one date column across history. Read all 31 columns only from the first affected day onward.
  // Include later dates in the tail so backfills can be sorted without moving any historical prefix.
  const dates=sheet.getRange(2,1,last-1,1).getValues(),cache=new Map(),start=serialDate(p.start);
  let first=last+1,prefixCount=0;
  for(let i=0;i<dates.length;i++){
-  const value=dates[i][0];if(value===''||value==null)continue;
+  const value=dates[i][0];if(value===''||value==null||value===DAILY_HEADERS[0])continue;
   const key=value instanceof Date?value.getTime():String(value);
   let day=cache.get(key);if(day===undefined){try{day=serialDate(value);}catch(e){throw Error('Tanggal Daily Report tidak valid pada baris '+(i+2)+'. '+e.message);}cache.set(key,day);}
   if(day>=start){first=i+2;break;}prefixCount++;
  }
- return {old:[header,...(first<=last?sheet.getRange(first,1,last-first+1,31).getValues():[])],offset:first-2,prefixCount};
+ const tail=first<=last?sheet.getRange(first,1,last-first+1,width).getValues():[];
+ return {old:[header,...tail.map(canonical)],offset:first-2,prefixCount,width};
 }
 function dailyDelta(old,p){
  for(let j=0;j<17;j++)if(old[0]?.[j]!==DAILY_HEADERS[j])throw Error('Kolom Daily Report berubah: '+DAILY_HEADERS[j]);
@@ -80,7 +90,7 @@ function dailyDelta(old,p){
  // Apps Script returns Date objects. Format each distinct date once, not on every identity comparison.
  const dates=new Map(),grid=old.map((r,i)=>{const out=Array.from({length:31},(_,j)=>r[j]??'');if(i&&out[0] instanceof Date){const key=out[0].getTime();if(!dates.has(key))dates.set(key,serialDate(out[0]));out[0]=dates.get(key);}return out;}),groups=new Map(),incoming=new Map();
  for(let i=1;i<grid.length;i++){
-  const r=grid[i];if(!r[0])continue;
+  const r=grid[i];if(!dailyDataRow_(r))continue;
   let key;try{key=dailyBase(r);}catch(e){throw Error('Tanggal Daily Report tidak valid pada baris '+(i+1)+'. Rapikan sebelum import.');}
   if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);
  }
@@ -110,15 +120,16 @@ function dailyDelta(old,p){
  const retainedLabels=new Map();for(const i of used){const label=dailyLabel(grid[i][21]);if(!label)continue;const key=dailyKey(grid[i]);if(!retainedLabels.has(key))retainedLabels.set(key,new Set());retainedLabels.get(key).add(label);}
  const labels=[];
  for(let i=1;i<old.length;i++){
-  if(!grid[i][0]||used.has(i))continue;
-  const replace=p.mode==='replace'?dateKey(grid[i][0])>=p.start&&dateKey(grid[i][0])<=p.end:incoming.has(dailyKey(grid[i]));
+  if(!dailyDataRow_(grid[i])||used.has(i))continue;
+  const day=dateKey(grid[i][0]);
+  const replace=p.mode==='replace'?day>=p.start&&day<=p.end&&(!p.salesDays||p.salesDays.has(day)):incoming.has(dailyKey(grid[i]));
   if(!replace)continue;
   // Archive genuine labels that no replacement row retains. Placeholder '-' is not a message.
   const label=dailyLabel(grid[i][21]);
   if(label&&!retainedLabels.get(dailyKey(grid[i]))?.has(label))labels.push({row:i+1,cells:[dateKey(grid[i][0]),...grid[i].slice(1,4),dailyAccount(grid[i]),...grid[i].slice(27,31),label]});
   grid[i]=Array(31).fill('');clear.push(i);removed++;
  }
- return {grid,changes,fresh,clear,removed,labels,count:grid.slice(1).filter(r=>r[0]).length};
+ return {grid,changes,fresh,clear,removed,labels,count:grid.slice(1).filter(dailyDataRow_).length};
 }
 function dailyWriteBlocks(sheet,first,values,col){if(!values.length)return;const size=Math.min(12000,Math.max(1,Math.floor(150000/values[0].length)));for(let offset=0;offset<values.length;offset+=size)sheet.getRange(first+offset,col,Math.min(size,values.length-offset),values[0].length).setValues(values.slice(offset,offset+size));}
 function archiveDailyLabels(ss,labels,job,now,journal){
@@ -142,17 +153,20 @@ function commitDaily(p){
   let stageStarted=started;const timings=[];
   const stage=s=>{const at=Date.now();timings.push(job.stage+': '+Math.round((at-stageStarted)/1000)+'s');stageStarted=at;job.stage=s;job.elapsedSeconds=Math.round((at-started)/1000);saveImportJob_(job);},ss=book(),sheet=ss.getSheetByName(DAILY_TAB);
   if(!sheet)throw Error(DAILY_TAB+' tidak ditemukan.');
-  const window=dailyReadWindow(sheet,p),old=window.old,offset=window.offset,delta=dailyDelta(old,p),affected=[...delta.changes,...delta.clear],log=ss.getSheetByName('Import Log'),n=log.getLastRow()+1;
+  const window=dailyReadWindow(sheet,p),old=window.old,offset=window.offset,width=window.width;
+  if(p.expectedTarget&&salesTargetFingerprint_(old,p)!==p.expectedTarget)throw Error('Salinan sales berubah setelah Preview. Jalankan Preview ulang.');
+  const physical=row=>width===26?[...row.slice(0,21),...row.slice(26,31)]:row;
+  const delta=dailyDelta(old,p),affected=[...delta.changes,...delta.clear],log=ss.getSheetByName('Import Log'),n=log.getLastRow()+1;
   delta.labels.forEach(label=>label.row+=offset);
   ensureSize(log,n,15);job.logRow=n;saveImportJob_(job);
   const now=Utilities.formatDate(new Date(),'Asia/Jakarta','yyyy-MM-dd HH:mm:ss'),seconds=()=>Math.round((Date.now()-started)/1000);
-  log.getRange(n,1,1,15).setValues([[now,p.source,'CSV',p.start,p.end,p.rows.length,delta.removed,'RUNNING',p.mode,'','daily-tail-v2',seconds(),'Validating changes; historical prefix left unchanged',id,p.fingerprint]]);
+  log.getRange(n,1,1,15).setValues([[now,p.source,p.origin||'CSV',p.start,p.end,p.rows.length,delta.removed,'RUNNING',p.mode,'','daily-tail-v2',seconds(),'Validating changes; historical prefix left unchanged',id,p.fingerprint]]);
   let journalName='';
   if(affected.length){
    const first=affected.reduce((a,b)=>Math.min(a,b)),last=affected.reduce((a,b)=>Math.max(a,b)),count=last-first+1,existing=Math.max(0,Math.min(last+1,old.length)-first);
    stage('Backing up affected Daily Report rows');
-   const forms=existing?sheet.getRange(offset+first+1,1,existing,31).getFormulas():[];
-   const before=Array.from({length:count},(_,j)=>old[first+j]||Array(31).fill('')),snapshot=restoreImportValues(before,forms);
+   const forms=existing?sheet.getRange(offset+first+1,1,existing,width).getFormulas():[];
+   const before=Array.from({length:count},(_,j)=>physical(old[first+j]||Array(31).fill(''))),snapshot=restoreImportValues(before,forms);
    const stamp=Utilities.formatDate(new Date(),'Asia/Jakarta','yyyyMMdd HHmmss')+' '+Utilities.getUuid().slice(0,6),journal=ss.insertSheet('Backup Daily '+stamp);journalName=journal.getName();
    const backup=[['Row before sort','Prior cells JSON (dates tagged; formulas preserved)'],...snapshot.map((r,i)=>[offset+first+i+1,JSON.stringify(r.map(v=>v instanceof Date?{date:v.toISOString()}:v))])];
    if(backup.some(r=>String(r[1]).length>49000))throw Error('Backup row terlalu panjang; belum ada perubahan Daily Report.');
@@ -160,15 +174,15 @@ function commitDaily(p){
    if(journal.getMaxColumns()>2)journal.deleteColumns(3,journal.getMaxColumns()-2);
    ensureSize(journal,backup.length,2);dailyWriteBlocks(journal,1,backup,1);journal.hideSheet();log.getRange(n,10).setValue(journalName);
    if(delta.labels.length){stage('Preserving Key Messages in Daily Report Labels');archiveDailyLabels(ss,delta.labels,job,now,journalName);}
-   ensureSize(sheet,offset+delta.grid.length,31);
-   const next=delta.grid.slice(first,last+1),write=restoreImportValues(next,forms);
+   ensureSize(sheet,offset+delta.grid.length,width);
+   const next=delta.grid.slice(first,last+1).map(physical),write=restoreImportValues(next,forms);
    // Combine input, IDs and helpers in the same batch. Retain every untouched formula and manual label.
-   for(const i of delta.changes){const input=safeValues([delta.grid[i]])[0];write[i-first].splice(0,17,...input.slice(0,17));write[i-first].splice(26,5,...input.slice(26,31));}
-   for(const i of delta.clear)write[i-first]=Array(31).fill('');
+   for(const i of delta.changes){const input=safeValues([delta.grid[i]])[0];write[i-first].splice(0,17,...input.slice(0,17));write[i-first].splice(width-5,5,...input.slice(26,31));}
+   for(const i of delta.clear)write[i-first]=Array(width).fill('');
    for(const i of delta.fresh){const row=offset+i+1;write[i-first][17]='=IF(A'+row+'>0,ISOWEEKNUM(A'+row+'),"")';write[i-first][18]=write[i-first][17];}
    try{
     phase='writing';stage('Writing '+p.rows.length+' Daily Report rows');
-    sheet.getRange(offset+first+1,28,count,4).setNumberFormat('@');
+    sheet.getRange(offset+first+1,width-3,count,4).setNumberFormat('@');
     dailyWriteBlocks(sheet,offset+first+1,write,1);
     sheet.getRange(offset+first+1,1,count,1).setNumberFormat('yyyy-mm-dd');
     SpreadsheetApp.flush();phase='committed';
@@ -179,8 +193,8 @@ function commitDaily(p){
    }
    // Native row sorting carries formulas, labels and account IDs together. No rollback by old row numbers after sorting.
    stage('Sorting '+(delta.grid.length-1)+' affected rows');log.getRange(n,12,1,2).setValues([[seconds(),'Data written; sorting rows '+(offset+2)+'–'+(offset+delta.grid.length)+'. '+timings.join('; ')]]);
-   sheet.getRange(offset+2,1,delta.grid.length-1,31).sort([{column:1,ascending:true},{column:3,ascending:true},{column:4,ascending:true}]);
-   const filter=sheet.getFilter();if(filter)filter.remove();sheet.getRange(1,1,offset+delta.count+1,31).createFilter();sheet.setFrozenRows(1);
+   sheet.getRange(offset+2,1,delta.grid.length-1,width).sort([{column:1,ascending:true},{column:3,ascending:true},{column:4,ascending:true}]);
+   const filter=sheet.getFilter();if(filter)filter.remove();sheet.getRange(1,1,offset+delta.count+1,width).createFilter();sheet.setFrozenRows(1);
   }
   stage('Finalizing import');
   log.getRange(n,12,1,2).setValues([[seconds(),'Finalizing. '+timings.join('; ')]]);SpreadsheetApp.flush();

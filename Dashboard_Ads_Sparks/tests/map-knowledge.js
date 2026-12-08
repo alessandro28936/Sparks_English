@@ -14,11 +14,17 @@
   for(const c of clusterCodes)assert(find(c)?.cluster&&find(c).s.results===10&&find(c).items.length===1,'Cluster attribution: '+c);
   assert(find('TJD').s.results===2&&find('CL.JB').sites.length===3,'West Jakarta double count');
   assert(find('PLU').region==='unmapped'&&!find('TMN'),'Unknown or other brand shown on map');
-  const island=document.querySelector('[data-island="sumatra"]');
-  assert(island&&island.getBBox().x>=0,'Sumatra clipped');
+  const west=document.querySelector('.national-west'),east=document.querySelector('.national-east');
+  assert(west?.textContent==='Sabang'&&east?.textContent==='Merauke','National map extent');
   for(const [region,code] of [['medan','MDN'],['semarang','SMG'],['surabaya','C.SBY']]){
    mapRegion='islands';refreshCenterMap(false);
-   document.querySelector('.geo-region-pin[data-map-region="'+region+'"]').click();
+   const selector='[data-map-region="'+region+'"]';
+   let button=document.querySelector('.national-pin'+selector)||document.querySelector('#nationalCityList '+selector);
+   if(!button){
+    document.querySelector('[data-national-island="java"]').click();
+    button=document.querySelector('#nationalCityList '+selector);
+   }
+   button.click();
    document.querySelector('.map-viewport [data-map-center="English|'+code+'"]').click();
    assert($('centerMapDialog').open&&mapFocus.code===code,'Center popup: '+code);
    const doc=new DOMParser().parseFromString(centerStreetMap(mapFocus),'text/html');

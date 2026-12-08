@@ -140,4 +140,29 @@ const future=row.slice();future[0]=serialDate('2026-11-20');reset([headers,older
 check('Backfill preserves future rows while sorting affected tail',sheets.get(DAILY_TAB).values.some(r=>r[0]===future[0]&&r[14]===future[14])&&sortRanges[0].row===3);
 reset([headers,older,row]);failWrite=true;
 check('Rollback with prefix restores actual row rather than shifted position',rejects(()=>commitDaily(p([changed])),'dipulihkan')&&JSON.stringify(sheets.get(DAILY_TAB).values[1])===JSON.stringify(older)&&sheets.get(DAILY_TAB).values[2][14]===row[14]);
+// The current Centers sales copy stores its five ID fields in V:Z.
+const compactHeader=[...DAILY_HEADERS,'Week_num','ISO_Week','Cleaned Adset Name','',...DAILY_IDS];
+const salesInput=(day,leads,booking)=>{
+ const r=first.slice(0,17);r[0]=serialDate(day);r[1]='';r[2]='DEMO_T_D_W_TA';r[3]='AD_1';r[14]=leads;r[11]=booking;r[9]=77;return r;
+};
+const startSales='2026-12-01',endSales='2026-12-03';
+const previous=salesInput(startSales,1,0),retained=salesInput('2026-12-02',5,2);
+const destRow=[...previous,'=week','saved week','=clean','manual','Third','123','456','789','987654321098765432'];
+// Interleaved source dates and repeated headers occur in the real RAW_DAILY.
+let supervisor=new Sheet('RAW_DAILY',[DAILY_HEADERS,salesInput(endSales,4,1),DAILY_HEADERS,salesInput(startSales,2,0),salesInput(startSales,3,1),salesInput('2026-11-30',37,2)]);
+supervisor.getLastColumn=()=>17;
+SpreadsheetApp.openById=id=>{if(id!==SALES_BOOK_ID)throw Error('Wrong source');return {getSheetByName:name=>name==='RAW_DAILY'?supervisor:null};};
+reset([compactHeader,destRow,[...retained,...Array(9).fill('')]]);
+let previewSales=syncSupervisorSales(startSales,endSales,'','');
+check('Sales preview is read-only and shows Booking Date and dates without sales',writes===0&&previewSales.summary.includes('1 → 9 Leads')&&previewSales.summary.includes('0 → 2 Booking')&&previewSales.summary.includes('2026-12-02'));
+const resultSales=syncSupervisorSales(startSales,endSales,previewSales.token,previewSales.requestId),salesSheet=sheets.get(DAILY_TAB);
+check('Confirmed sync preserves absent days, helper formulas, manual values and long IDs',resultSales.done&&salesSheet.values[1][17]==='=week'&&salesSheet.values[1][19]==='=clean'&&salesSheet.values[1][20]==='manual'&&salesSheet.values[1][25]==='987654321098765432'&&salesSheet.values.some(r=>r[0]===retained[0]&&r[14]===5)&&salesSheet.getMaxColumns()===26);
+check('Two source rows remain additive and Chat Date does not affect Booking',sum(salesSheet.values.slice(1),14)===14&&sum(salesSheet.values.slice(1),11)===4);
+const afterSales=writes;syncSupervisorSales(startSales,endSales,previewSales.token,previewSales.requestId);
+check('Retry and a new preview are idempotent',writes===afterSales&&syncSupervisorSales(startSales,endSales,'','').unchanged);
+supervisor.values[1][14]=7;previewSales=syncSupervisorSales(startSales,endSales,'','');supervisor.values[1][14]=8;
+check('Source corrections after preview require new approval',syncSupervisorSales(startSales,endSales,previewSales.token,previewSales.requestId).needsPreview&&writes===afterSales);
+previewSales=syncSupervisorSales(startSales,endSales,'','');salesSheet.values[1][14]=66;
+check('Concurrent destination edit detected under lock',rejects(()=>syncSupervisorSales(startSales,endSales,previewSales.token,previewSales.requestId),'berubah setelah Preview')&&salesSheet.values[1][14]===66);
+check('Repeated header in destination never contributes outcomes',dailyDelta([headers,row,headers.slice()],p([row])).count===1);
 return {checks,bulkWrites:realWrites,largeHistory:{totalRows:large.length-1,sortedRows:largeSorted,previewCells,previousReadCells:large.length*31},latest:{rows:latest.rows.length,leads:19093,booking:1402,labelRows:archiveRows-1,writes:newWrites,dateFormats:formatted},live:{changed:ld.changes.length,cleared:ld.clear.length,after:ld.count,writes:commitWrites},sample:{rows:plan.rows.length,start:plan.start,end:plan.end,leads:sum(plan.rows,14),booking:sum(plan.rows,11)}};

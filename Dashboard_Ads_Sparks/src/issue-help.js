@@ -33,6 +33,7 @@ function renderIssueDesk(){
   ],[issueSheet(2026110405,'Creative Mapping')]);
   return `
     <div class="issue-desk">
+      ${loaded&&$('brandFilter').value!=='SLSA'?SalesReconciliation.panel():''}
       <section class="card issue-desk-card" aria-labelledby="issue-outcome-title">
         <h2 id="issue-outcome-title">Outcome matching</h2>
         ${audit

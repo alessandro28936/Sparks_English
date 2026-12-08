@@ -5,6 +5,7 @@ function onOpen(){
  SpreadsheetApp.getUi().createMenu('Sparks Import')
   .addItem('Upload CSV','showImport')
   .addItem('Upload Daily Report CSV','showDailyImport')
+  .addItem('Ambil pembaruan sales','showSalesUpdates')
   .addItem('Upload SLSA Daily Report CSV','showSlsaDailyImport')
   .addSeparator()
   .addItem('Import SE Main tab','importMain')
@@ -19,6 +20,7 @@ function setup(){const ss=book();ss.toast('Menu Sparks Import siap. Refresh spre
 function book(){const s=SpreadsheetApp.getActiveSpreadsheet();if(!s||s.getId()!==SPARKS_ID)throw Error('Pasang script pada spreadsheet Centers yang benar.');return s;}
 function showImport(){SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(UPLOAD_HTML).setWidth(580).setHeight(740),'Import Meta Ads');}
 function showDailyImport(){SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(UPLOAD_HTML.replace('<option>Daily Report</option>','<option selected>Daily Report</option>')).setWidth(580).setHeight(740),'Import Daily Report');}
+function showSalesUpdates(){SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(UPLOAD_HTML.replace('<option>Sales supervisor</option>','<option selected>Sales supervisor</option>')).setWidth(580).setHeight(740),'Ambil pembaruan sales');}
 function showSlsaDailyImport(){
  const html=UPLOAD_HTML.replace('<option>SLSA Daily Report</option>','<option selected>SLSA Daily Report</option>');
  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(580).setHeight(740),'Import SLSA Daily Report');
@@ -357,7 +359,7 @@ function dailyBase(r){return JSON.stringify([dateKey(r[0]),...r.slice(1,4).map(v
 function dailyContext(r){return JSON.stringify([dailyAccount(r),...r.slice(27,31).map(v=>String(v??'').trim())]);}
 function dailyKey(r){return dailyBase(r)+'|'+dailyContext(r);}
 function dailyLabel(value){const s=String(value??'').trim();return !s||/^(?:'?[-–—]|n\/a|null|none)$/i.test(s)||/^#(?:REF!|N\/A|VALUE!|DIV\/0!|ERROR!|NAME\?|NUM!|SPILL!)/i.test(s)?'':s;}
-function prepareDaily(data,mode,start,end){
+function prepareDaily(data,mode,start,end,fromSalesSheet=false){
  if(!['upsert','replace'].includes(mode))throw Error('Mode tidak valid.');
  const names=[...DAILY_HEADERS,...DAILY_IDS],headers=(data[0]||[]).map(h=>{h=String(h).trim();return /^date$/i.test(h)?'calendar_date':names.find(n=>n.toLowerCase()===h.toLowerCase())||h;});
  if(headers.some(h=>!h)||new Set(headers).size!==headers.length)throw Error('Header kosong atau duplikat.');
@@ -369,11 +371,14 @@ function prepareDaily(data,mode,start,end){
   if(v.length!==headers.length)throw Error('Jumlah kolom tidak sesuai pada baris '+(i+1));
   const obj=Object.fromEntries(headers.map((h,j)=>[h,v[j]])),r=Array(31).fill('');
   const day=dateKey(obj.calendar_date);if(day<'2026-07-01')throw Error('Baris '+(i+1)+' sebelum 1 Juli 2026. Export hanya Juli dan seterusnya.');r[0]=serialDate(day);
-  for(let j=1;j<4;j++){r[j]=String(obj[DAILY_HEADERS[j]]||'').trim();if(!r[j])throw Error(DAILY_HEADERS[j]+' kosong pada baris '+(i+1));}
+  for(let j=1;j<4;j++){r[j]=String(obj[DAILY_HEADERS[j]]||'').trim();if(!r[j]&&!(fromSalesSheet&&j===1))throw Error(DAILY_HEADERS[j]+' kosong pada baris '+(i+1));}
   if(/(?:^|[^A-Z0-9])SLSA(?:$|[^A-Z0-9])/i.test(r[2]))throw Error('Daily Report ini untuk Sparks English. Data SLSA memakai sheet Daily Report SLSA.');
   // Previously confirmed typo: preserve its correction on re-import, scoped to this report identity.
   if(day==='2026-11-09'&&/^(?:CL\.)?JU_T_D_W_TA$/i.test(r[2])&&r[3]==='VEXTR_30/')r[3]='VEXTR_30';
-  for(let j=4;j<17;j++)r[j]=dailyNumber(obj[DAILY_HEADERS[j]],DAILY_HEADERS[j],i+1,[8,11,14,15].includes(j));
+  for(let j=4;j<17;j++){
+   const value=obj[DAILY_HEADERS[j]],count=j===11||j===14;
+   r[j]=fromSalesSheet&&count&&(value===''||value==null)?0:dailyNumber(value,DAILY_HEADERS[j],i+1,[8,11,14,15].includes(j));
+  }
   DAILY_IDS.forEach((h,j)=>{if(!provided[j])return;const s=String(obj[h]||'').trim();r[26+j]=j?importId(s,h,i+1):s;if(!j&&s&&!['Main','Secondary','Third'].includes(s))throw Error('Account Group harus Main, Secondary atau Third: baris '+(i+1));});
   if(/(?:^|_)TA(?:_|$)/i.test(r[2])&&r[26]&&r[26]!=='Third')throw Error('_TA adalah Third account: baris '+(i+1));
   if(r[30]&&!r[27])throw Error('Ad ID memerlukan Account ID: baris '+(i+1));
@@ -397,20 +402,27 @@ function dailyPreview(p){
  try{const sheet=book().getSheetByName(DAILY_TAB);if(!sheet)throw Error(DAILY_TAB+' tidak ditemukan.');const window=dailyReadWindow(sheet,p),delta=dailyDelta(window.old,p);return dailySummary(p)+'\nPerubahan: '+delta.changes.length+' baris diperbarui, '+delta.clear.length+' baris lama diganti. Total sesudah import: '+(window.prefixCount+delta.count)+' baris.\n'+delta.labels.length+' Key Messages dari baris yang diganti akan disimpan di Daily Report Labels.';}
  finally{lock.releaseLock();}
 }
+function dailyDataRow_(row){return !!row[0]&&!(row[0]===DAILY_HEADERS[0]&&row[2]===DAILY_HEADERS[2]&&row[3]===DAILY_HEADERS[3]);}
 function dailyReadWindow(sheet,p){
- const last=sheet.getLastRow(),header=sheet.getRange(1,1,1,31).getValues()[0];
- if(last<2)return {old:[header],offset:0,prefixCount:0};
+ const last=sheet.getLastRow(),physicalHeader=sheet.getRange(1,1,1,Math.min(sheet.getMaxColumns(),31)).getValues()[0];
+ const idColumn=physicalHeader.indexOf(DAILY_IDS[0]);
+ if(![21,26].includes(idColumn)||!DAILY_IDS.every((name,i)=>physicalHeader[idColumn+i]===name))throw Error('Posisi kolom ID tidak dikenali di '+DAILY_TAB+'. Periksa header V:Z atau AA:AE.');
+ const width=idColumn+5;
+ const canonical=row=>idColumn===21?[...row.slice(0,21),'','','','','',...row.slice(21,26)]:row;
+ const header=canonical(physicalHeader);
+ if(last<2)return {old:[header],offset:0,prefixCount:0,width};
  // Scan only one date column across history. Read all 31 columns only from the first affected day onward.
  // Include later dates in the tail so backfills can be sorted without moving any historical prefix.
  const dates=sheet.getRange(2,1,last-1,1).getValues(),cache=new Map(),start=serialDate(p.start);
  let first=last+1,prefixCount=0;
  for(let i=0;i<dates.length;i++){
-  const value=dates[i][0];if(value===''||value==null)continue;
+  const value=dates[i][0];if(value===''||value==null||value===DAILY_HEADERS[0])continue;
   const key=value instanceof Date?value.getTime():String(value);
   let day=cache.get(key);if(day===undefined){try{day=serialDate(value);}catch(e){throw Error('Tanggal Daily Report tidak valid pada baris '+(i+2)+'. '+e.message);}cache.set(key,day);}
   if(day>=start){first=i+2;break;}prefixCount++;
  }
- return {old:[header,...(first<=last?sheet.getRange(first,1,last-first+1,31).getValues():[])],offset:first-2,prefixCount};
+ const tail=first<=last?sheet.getRange(first,1,last-first+1,width).getValues():[];
+ return {old:[header,...tail.map(canonical)],offset:first-2,prefixCount,width};
 }
 function dailyDelta(old,p){
  for(let j=0;j<17;j++)if(old[0]?.[j]!==DAILY_HEADERS[j])throw Error('Kolom Daily Report berubah: '+DAILY_HEADERS[j]);
@@ -418,7 +430,7 @@ function dailyDelta(old,p){
  // Apps Script returns Date objects. Format each distinct date once, not on every identity comparison.
  const dates=new Map(),grid=old.map((r,i)=>{const out=Array.from({length:31},(_,j)=>r[j]??'');if(i&&out[0] instanceof Date){const key=out[0].getTime();if(!dates.has(key))dates.set(key,serialDate(out[0]));out[0]=dates.get(key);}return out;}),groups=new Map(),incoming=new Map();
  for(let i=1;i<grid.length;i++){
-  const r=grid[i];if(!r[0])continue;
+  const r=grid[i];if(!dailyDataRow_(r))continue;
   let key;try{key=dailyBase(r);}catch(e){throw Error('Tanggal Daily Report tidak valid pada baris '+(i+1)+'. Rapikan sebelum import.');}
   if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);
  }
@@ -448,15 +460,16 @@ function dailyDelta(old,p){
  const retainedLabels=new Map();for(const i of used){const label=dailyLabel(grid[i][21]);if(!label)continue;const key=dailyKey(grid[i]);if(!retainedLabels.has(key))retainedLabels.set(key,new Set());retainedLabels.get(key).add(label);}
  const labels=[];
  for(let i=1;i<old.length;i++){
-  if(!grid[i][0]||used.has(i))continue;
-  const replace=p.mode==='replace'?dateKey(grid[i][0])>=p.start&&dateKey(grid[i][0])<=p.end:incoming.has(dailyKey(grid[i]));
+  if(!dailyDataRow_(grid[i])||used.has(i))continue;
+  const day=dateKey(grid[i][0]);
+  const replace=p.mode==='replace'?day>=p.start&&day<=p.end&&(!p.salesDays||p.salesDays.has(day)):incoming.has(dailyKey(grid[i]));
   if(!replace)continue;
   // Archive genuine labels that no replacement row retains. Placeholder '-' is not a message.
   const label=dailyLabel(grid[i][21]);
   if(label&&!retainedLabels.get(dailyKey(grid[i]))?.has(label))labels.push({row:i+1,cells:[dateKey(grid[i][0]),...grid[i].slice(1,4),dailyAccount(grid[i]),...grid[i].slice(27,31),label]});
   grid[i]=Array(31).fill('');clear.push(i);removed++;
  }
- return {grid,changes,fresh,clear,removed,labels,count:grid.slice(1).filter(r=>r[0]).length};
+ return {grid,changes,fresh,clear,removed,labels,count:grid.slice(1).filter(dailyDataRow_).length};
 }
 function dailyWriteBlocks(sheet,first,values,col){if(!values.length)return;const size=Math.min(12000,Math.max(1,Math.floor(150000/values[0].length)));for(let offset=0;offset<values.length;offset+=size)sheet.getRange(first+offset,col,Math.min(size,values.length-offset),values[0].length).setValues(values.slice(offset,offset+size));}
 function archiveDailyLabels(ss,labels,job,now,journal){
@@ -480,17 +493,20 @@ function commitDaily(p){
   let stageStarted=started;const timings=[];
   const stage=s=>{const at=Date.now();timings.push(job.stage+': '+Math.round((at-stageStarted)/1000)+'s');stageStarted=at;job.stage=s;job.elapsedSeconds=Math.round((at-started)/1000);saveImportJob_(job);},ss=book(),sheet=ss.getSheetByName(DAILY_TAB);
   if(!sheet)throw Error(DAILY_TAB+' tidak ditemukan.');
-  const window=dailyReadWindow(sheet,p),old=window.old,offset=window.offset,delta=dailyDelta(old,p),affected=[...delta.changes,...delta.clear],log=ss.getSheetByName('Import Log'),n=log.getLastRow()+1;
+  const window=dailyReadWindow(sheet,p),old=window.old,offset=window.offset,width=window.width;
+  if(p.expectedTarget&&salesTargetFingerprint_(old,p)!==p.expectedTarget)throw Error('Salinan sales berubah setelah Preview. Jalankan Preview ulang.');
+  const physical=row=>width===26?[...row.slice(0,21),...row.slice(26,31)]:row;
+  const delta=dailyDelta(old,p),affected=[...delta.changes,...delta.clear],log=ss.getSheetByName('Import Log'),n=log.getLastRow()+1;
   delta.labels.forEach(label=>label.row+=offset);
   ensureSize(log,n,15);job.logRow=n;saveImportJob_(job);
   const now=Utilities.formatDate(new Date(),'Asia/Jakarta','yyyy-MM-dd HH:mm:ss'),seconds=()=>Math.round((Date.now()-started)/1000);
-  log.getRange(n,1,1,15).setValues([[now,p.source,'CSV',p.start,p.end,p.rows.length,delta.removed,'RUNNING',p.mode,'','daily-tail-v2',seconds(),'Validating changes; historical prefix left unchanged',id,p.fingerprint]]);
+  log.getRange(n,1,1,15).setValues([[now,p.source,p.origin||'CSV',p.start,p.end,p.rows.length,delta.removed,'RUNNING',p.mode,'','daily-tail-v2',seconds(),'Validating changes; historical prefix left unchanged',id,p.fingerprint]]);
   let journalName='';
   if(affected.length){
    const first=affected.reduce((a,b)=>Math.min(a,b)),last=affected.reduce((a,b)=>Math.max(a,b)),count=last-first+1,existing=Math.max(0,Math.min(last+1,old.length)-first);
    stage('Backing up affected Daily Report rows');
-   const forms=existing?sheet.getRange(offset+first+1,1,existing,31).getFormulas():[];
-   const before=Array.from({length:count},(_,j)=>old[first+j]||Array(31).fill('')),snapshot=restoreImportValues(before,forms);
+   const forms=existing?sheet.getRange(offset+first+1,1,existing,width).getFormulas():[];
+   const before=Array.from({length:count},(_,j)=>physical(old[first+j]||Array(31).fill(''))),snapshot=restoreImportValues(before,forms);
    const stamp=Utilities.formatDate(new Date(),'Asia/Jakarta','yyyyMMdd HHmmss')+' '+Utilities.getUuid().slice(0,6),journal=ss.insertSheet('Backup Daily '+stamp);journalName=journal.getName();
    const backup=[['Row before sort','Prior cells JSON (dates tagged; formulas preserved)'],...snapshot.map((r,i)=>[offset+first+i+1,JSON.stringify(r.map(v=>v instanceof Date?{date:v.toISOString()}:v))])];
    if(backup.some(r=>String(r[1]).length>49000))throw Error('Backup row terlalu panjang; belum ada perubahan Daily Report.');
@@ -498,15 +514,15 @@ function commitDaily(p){
    if(journal.getMaxColumns()>2)journal.deleteColumns(3,journal.getMaxColumns()-2);
    ensureSize(journal,backup.length,2);dailyWriteBlocks(journal,1,backup,1);journal.hideSheet();log.getRange(n,10).setValue(journalName);
    if(delta.labels.length){stage('Preserving Key Messages in Daily Report Labels');archiveDailyLabels(ss,delta.labels,job,now,journalName);}
-   ensureSize(sheet,offset+delta.grid.length,31);
-   const next=delta.grid.slice(first,last+1),write=restoreImportValues(next,forms);
+   ensureSize(sheet,offset+delta.grid.length,width);
+   const next=delta.grid.slice(first,last+1).map(physical),write=restoreImportValues(next,forms);
    // Combine input, IDs and helpers in the same batch. Retain every untouched formula and manual label.
-   for(const i of delta.changes){const input=safeValues([delta.grid[i]])[0];write[i-first].splice(0,17,...input.slice(0,17));write[i-first].splice(26,5,...input.slice(26,31));}
-   for(const i of delta.clear)write[i-first]=Array(31).fill('');
+   for(const i of delta.changes){const input=safeValues([delta.grid[i]])[0];write[i-first].splice(0,17,...input.slice(0,17));write[i-first].splice(width-5,5,...input.slice(26,31));}
+   for(const i of delta.clear)write[i-first]=Array(width).fill('');
    for(const i of delta.fresh){const row=offset+i+1;write[i-first][17]='=IF(A'+row+'>0,ISOWEEKNUM(A'+row+'),"")';write[i-first][18]=write[i-first][17];}
    try{
     phase='writing';stage('Writing '+p.rows.length+' Daily Report rows');
-    sheet.getRange(offset+first+1,28,count,4).setNumberFormat('@');
+    sheet.getRange(offset+first+1,width-3,count,4).setNumberFormat('@');
     dailyWriteBlocks(sheet,offset+first+1,write,1);
     sheet.getRange(offset+first+1,1,count,1).setNumberFormat('yyyy-mm-dd');
     SpreadsheetApp.flush();phase='committed';
@@ -517,8 +533,8 @@ function commitDaily(p){
    }
    // Native row sorting carries formulas, labels and account IDs together. No rollback by old row numbers after sorting.
    stage('Sorting '+(delta.grid.length-1)+' affected rows');log.getRange(n,12,1,2).setValues([[seconds(),'Data written; sorting rows '+(offset+2)+'–'+(offset+delta.grid.length)+'. '+timings.join('; ')]]);
-   sheet.getRange(offset+2,1,delta.grid.length-1,31).sort([{column:1,ascending:true},{column:3,ascending:true},{column:4,ascending:true}]);
-   const filter=sheet.getFilter();if(filter)filter.remove();sheet.getRange(1,1,offset+delta.count+1,31).createFilter();sheet.setFrozenRows(1);
+   sheet.getRange(offset+2,1,delta.grid.length-1,width).sort([{column:1,ascending:true},{column:3,ascending:true},{column:4,ascending:true}]);
+   const filter=sheet.getFilter();if(filter)filter.remove();sheet.getRange(1,1,offset+delta.count+1,width).createFilter();sheet.setFrozenRows(1);
   }
   stage('Finalizing import');
   log.getRange(n,12,1,2).setValues([[seconds(),'Finalizing. '+timings.join('; ')]]);SpreadsheetApp.flush();
@@ -527,6 +543,100 @@ function commitDaily(p){
   job.state='SUCCESS';job.elapsedSeconds=duration;job.message=message;saveImportJob_(job);return message;
  }catch(error){if(job){job.state=['beforeWrite','restored'].includes(phase)?'FAILED':'UNCONFIRMED';job.message=String(error.message).slice(0,600);try{saveImportJob_(job);}catch(ignore){}}throw error;
  }finally{try{if(job&&importProperties_().getProperty(IMPORT_ACTIVE)===job.requestId)importProperties_().deleteProperty(IMPORT_ACTIVE);}finally{lock.releaseLock();}}
+}
+
+/* Bound to Centers. Read the English sales source using the spreadsheet user's access. */
+const SALES_BOOK_ID='19GgKxRqLkWn1zXNtXZlFPx2IgJ1JTQYViXakwKciEWg';
+function salesDigest_(data){
+ return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(data)));
+}
+function salesTargetFingerprint_(old,plan){
+ const entries=[];
+ for(const row of old.slice(1)){
+  if(!dailyDataRow_(row))continue;
+  const day=dateKey(row[0]);
+  if(plan.salesDays.has(day))entries.push([day,...row.slice(1,17),...row.slice(26,31)]);
+ }
+ return salesDigest_(entries);
+}
+function readSalesUpdates_(sheet,start,end){
+ if(!sheet)throw Error('Tab RAW_DAILY tidak ditemukan di spreadsheet supervisor.');
+ const header=sheet.getRange(1,1,1,sheet.getLastColumn()).getValues()[0].map(v=>String(v).trim());
+ const names=DAILY_HEADERS.concat(DAILY_IDS.filter(name=>header.includes(name)));
+ const columns=names.map(name=>{const i=header.indexOf(name);if(i<0||i!==header.lastIndexOf(name))throw Error('Periksa header RAW_DAILY: '+name);return i;});
+ const last=sheet.getLastRow(),width=Math.max(...columns)+1,source=[names],sheetRows=[];
+ if(last<2)throw Error('RAW_DAILY belum berisi data.');
+ const dates=sheet.getRange(2,columns[0]+1,last-1,1).getValues();
+ for(let i=0;i<dates.length;i+=4000){
+  const indices=[];
+  dates.slice(i,i+4000).forEach(([v],j)=>{
+   if(v===''||v==null||v===DAILY_HEADERS[0])return;
+   let day;try{day=dateKey(v);}catch(error){throw Error('RAW_DAILY baris '+(i+j+2)+': '+error.message);}
+   if(day>=start&&day<=end)indices.push(i+j);
+  });
+  if(!indices.length)continue;
+  const first=indices[0],block=sheet.getRange(first+2,1,indices.at(-1)-first+1,width).getValues();
+  for(const index of indices){
+   const row=block[index-first];
+   if(dateKey(row[columns[0]])!==dateKey(dates[index][0]))throw Error('Tanggal RAW_DAILY berubah saat dibaca. Klik Preview ulang.');
+   source.push(columns.map(c=>row[c]));sheetRows.push(index+2);
+  }
+ }
+ if(!sheetRows.length)throw Error('RAW_DAILY belum memiliki baris pada rentang ini. Pilih tanggal yang sudah dilaporkan.');
+ let plan;
+ try{plan=prepareDaily(source,'replace',start,end,true);}
+ catch(error){throw Error('RAW_DAILY: '+error.message.replace(/baris (\d+)/gi,(text,n)=>sheetRows[Number(n)-2]?'baris '+sheetRows[Number(n)-2]:text));}
+ plan.origin='RAW_DAILY supervisor';
+ plan.salesDays=new Set(plan.rows.map(r=>dateKey(r[0])));
+ return plan;
+}
+function salesPreviewText_(plan,old,delta){
+ const byDay=new Map();
+ for(const day of [...plan.salesDays].sort())byDay.set(day,[[0,0],[0,0]]);
+ function count(rows,source){for(const r of rows){if(!dailyDataRow_(r))continue;const pair=byDay.get(dateKey(r[0]))?.[source];if(pair){pair[0]+=Number(r[14]||0);pair[1]+=Number(r[11]||0);}}}
+ count(old.slice(1),0);count(plan.rows,1);
+ const totals=[[0,0],[0,0]],changed=[];
+ for(const [day,pair] of byDay){
+  for(let s=0;s<2;s++){totals[s][0]+=pair[s][0];totals[s][1]+=pair[s][1];}
+  if(pair[0][0]!==pair[1][0]||pair[0][1]!==pair[1][1])changed.push(day+'   '+pair[0][0]+' → '+pair[1][0]+' Leads · '+pair[0][1]+' → '+pair[1][1]+' Booking');
+ }
+ const gaps=[];for(let s=serialDate(plan.start);s<=serialDate(plan.end);s++){const d=dateKey(s);if(!byDay.has(d))gaps.push(d);}
+ const format=n=>n.toLocaleString('id-ID');
+ return ['Sparks English · semua center dan Canvas · '+plan.start+' s.d. '+plan.end,
+  'Copy of Daily Report → RAW_DAILY supervisor',
+  format(totals[0][0])+' → '+format(totals[1][0])+' Leads   ·   '+format(totals[0][1])+' → '+format(totals[1][1])+' Booking (Booking Date)',
+  delta.fresh.length+' baris baru · '+(delta.changes.length-delta.fresh.length)+' diperbarui · '+delta.clear.length+' baris lama dihapus',
+  ...changed,...(gaps.length?['Dilewati karena belum ada baris sales: '+gaps.join(', ')]:[])].join('\n');
+}
+function syncSupervisorSales(start,end,confirmed,requestId){
+ book();start=dateKey(start);end=dateKey(end);
+ if(start<'2026-07-01'||end<start)throw Error('Pilih rentang tanggal yang valid mulai 1 Juli 2026.');
+ const id=confirmed?importJobId_(requestId):Utilities.getUuid();
+ if(confirmed){
+  const prior=readImportJob_(id);
+  if(prior){if(prior.fingerprint!==confirmed||prior.source!=='Daily Report')throw Error('Import ID tidak sesuai. Preview ulang.');return getImportStatus(id);}
+ }
+ let plan;
+ try{
+  let source;
+  try{source=SpreadsheetApp.openById(SALES_BOOK_ID).getSheetByName('RAW_DAILY');}
+  catch(error){throw Error('Gagal membuka spreadsheet supervisor. Periksa akses baca RAW_DAILY pada akun Google Anda. '+error.message);}
+  plan=readSalesUpdates_(source,start,end);
+ }catch(error){if(confirmed)return {needsPreview:true,message:error.message};throw error;}
+ if(!confirmed){
+  const lock=LockService.getDocumentLock();
+  if(!lock.tryLock(1))throw Error('Importer sedang digunakan. Klik Preview setelah proses selesai.');
+  try{
+   const sheet=book().getSheetByName(DAILY_TAB);if(!sheet)throw Error(DAILY_TAB+' tidak ditemukan.');
+   const old=dailyReadWindow(sheet,plan).old,delta=dailyDelta(old,plan);
+   return {requestId:id,summary:salesPreviewText_(plan,old,delta),token:plan.fingerprint+'.'+salesTargetFingerprint_(old,plan),unchanged:!delta.changes.length&&!delta.clear.length};
+  }finally{lock.releaseLock();}
+ }
+ const parts=String(confirmed).split('.');
+ if(parts.length!==2||parts[0]!==plan.fingerprint)return {needsPreview:true,message:'RAW_DAILY berubah setelah Preview. Periksa angka terbaru.'};
+ plan.expectedTarget=parts[1];plan.requestId=id;plan.fingerprint=confirmed;
+ try{return {done:true,state:'SUCCESS',requestId:id,message:commitDaily(plan)};}
+ catch(error){if(error.code==='IMPORT_BUSY')return importBusy_(id);throw error;}
 }
 
 const SLSA_DAILY_TAB='SLSA Daily Report';
@@ -677,6 +787,6 @@ function commitSlsaDaily(plan){
 }
 
 function refreshMetrics(){const lock=LockService.getDocumentLock();lock.waitLock(30000);try{const sheet=book().getSheetByName('Raw Data'),data=sheet.getDataRange().getValues();sheet.getRange(1,1,data.length,data[0].length).setValues(populateFormulas(safeValues(data)));SpreadsheetApp.flush();book().toast('Metrics diperbarui.');}finally{lock.releaseLock();}}
-const UPLOAD_HTML="<!doctype html><html lang=\"id\"><meta charset=\"utf-8\"><style>\nbody{font:14px/1.5 Arial,sans-serif;color:#193c32;padding:8px 16px;background:#f7f9f6}h2{margin:4px 0 8px}p{margin:8px 0;color:#54665e}label{display:block;margin:12px 0 4px}select,input{box-sizing:border-box;width:100%;padding:9px;border:1px solid #cbd6ce;border-radius:6px;background:white;color:#193c32}.dates{display:flex;gap:12px}.dates label{flex:1}.buttons{display:flex;gap:10px;margin-top:18px}button{padding:10px 18px;border:1px solid #b8cbbf;border-radius:7px;background:white;cursor:pointer;font-weight:bold}#apply{background:#245b47;color:white}button:disabled{opacity:.45;cursor:default}.status{margin-top:18px;padding:14px;border:1px solid #d4ddd5;border-radius:8px;background:white}.status.success{background:#e5f4e9;border-color:#6ca980}.status.warning{background:#fff9e9;border-color:#d6b768}.status.error{background:#fff0ed;border-color:#c67d70}#heading{font-weight:bold;font-size:16px}#details{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 Arial;margin:8px 0 0}progress{display:block;width:100%;height:12px;margin-top:10px;accent-color:#29774f}progress[hidden],[hidden]{display:none!important}#elapsed{font-size:12px;color:#586c60;margin-top:8px}#hint{font-size:12px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #81ae91;outline-offset:2px}\n</style><body><h2 id=\"title\">Import Meta Ads</h2><p id=\"intro\">Upload CSV export Meta dengan breakdown Day.</p><p>Tunggu pesan <b>Import completed</b> sebelum menutup jendela.</p>\n<p id=\"destination\">Destination: Raw Data → Dashboard.</p>\n<label for=\"source\">Source</label><select id=\"source\"><option>SE Main</option><option>SE Secondary</option><option>SE Third</option><option>SLSA</option><option>Daily Report</option><option>SLSA Daily Report</option></select>\n<label for=\"file\">CSV file</label><input id=\"file\" type=\"file\" accept=\".csv\">\n<label for=\"mode\">Mode</label><select id=\"mode\"><option value=\"upsert\">Update ads in file</option><option value=\"replace\">Replace complete source / date range</option></select>\n<div class=\"dates\"><label>Start date<input type=\"date\" id=\"start\"></label><label>End date<input type=\"date\" id=\"end\"></label></div>\n<div class=\"buttons\"><button id=\"preview\" onclick=\"preview()\">Preview</button><button id=\"apply\" disabled onclick=\"apply()\">Import</button><button id=\"check\" hidden onclick=\"checkStatus()\">Check status</button></div>\n<section id=\"status\" class=\"status\" aria-busy=\"false\"><div id=\"heading\" role=\"status\" aria-live=\"polite\">Ready to preview</div><progress id=\"progress\" max=\"100\" hidden aria-label=\"Import progress\"></progress><div id=\"elapsed\" hidden></div><pre id=\"details\">Pilih sumber dan file, lalu klik Preview.</pre><p id=\"hint\"></p></section>\n<script>\nlet text='',token='',requestId='',busy=false,timer=null,pollTimer=null,checking=false,started=0,stage='idle',submissionPending=false;\nconst el=id=>document.getElementById(id);\nlet metaCached=false;\nasync function metaCsvPayload(file,plain){\n if(file.size<250000||typeof CompressionStream==='undefined')return plain;\n try{\n  const bytes=new Uint8Array(await new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());\n  const chunks=[];\n  for(let i=0;i<bytes.length;i+=16384)chunks.push(String.fromCharCode(...bytes.subarray(i,i+16384)));\n  const packed='gzip64:'+btoa(chunks.join(''));return packed.length<plain.length?packed:plain;\n }catch(ignore){return plain;}\n}\nfunction lock(value){busy=value;document.querySelectorAll('input,select').forEach(e=>e.disabled=value);el('preview').disabled=value;el('apply').disabled=value||!token;el('status').setAttribute('aria-busy',String(value));}\nfunction show(kind,title,details,hint=''){el('status').className='status '+kind;el('heading').textContent=title;el('details').textContent=details;el('hint').textContent=hint;el('check').hidden=!requestId||['idle','read','preview','success'].includes(stage);}\nfunction tick(){const seconds=Math.floor((Date.now()-started)/1000);el('elapsed').textContent='Elapsed: '+Math.floor(seconds/60)+'m '+seconds%60+'s';if(stage==='import'&&seconds>=360)el('hint').textContent='Menunggu konfirmasi Import ID ini. Jangan impor ulang. Status diperiksa otomatis; jika tetap belum selesai, periksa Apps Script → Executions.';else if(stage==='import'&&el('source').value==='Daily Report'&&seconds>=120)el('hint').textContent='Target 2 menit terlewati. Proses belum dikonfirmasi selesai; tahap terakhir ditampilkan di atas. Jangan impor ulang selama proses berjalan.';}\nfunction begin(next,title,description){stage=next;started=Date.now();clearInterval(timer);lock(true);show('',title,description);el('progress').hidden=false;el('progress').removeAttribute('value');el('elapsed').hidden=false;tick();timer=setInterval(tick,1000);}\nfunction stop(){clearInterval(timer);clearTimeout(pollTimer);timer=null;pollTimer=null;lock(false);}\nfunction sourceHelp(){\n const source=el('source').value,daily=source==='Daily Report',slsa=source==='SLSA Daily Report';\n el('title').textContent=slsa?'Import SLSA Daily Report':daily?'Import Daily Report':'Import Meta Ads';\n el('intro').textContent=slsa?'Upload CSV lengkap SLSA - Meta untuk tanggal Leads Submitted yang dipilih. Tanggal dapat diambil dari file jika isian kosong.':daily?'Upload export harian dengan calendar_date. Data mulai 1 Juli 2026.':'Upload CSV export Meta dengan breakdown Day.';\n el('destination').textContent=slsa?'Destination: SLSA Daily Report → Leads / Booking dashboard.':daily?'Destination: Copy of Daily Report → Leads / Booking dashboard.':'Destination: Raw Data → Dashboard. Tab Import hanya untuk paste manual.';\n const mode=el('mode');\n if(!slsa&&mode.options[0].disabled)mode.value='upsert';\n mode.options[0].disabled=slsa;\n if(slsa)mode.value='replace';\n mode.options[0].textContent=daily?'Update ad / dates in file':'Update ads in file';\n mode.options[1].textContent=slsa?'Replace submitted dates':daily?'Replace all centers / date range':'Replace complete source / date range';\n}\nfunction changed(){if(busy)return;stop();sourceHelp();requestId='';token='';stage='idle';el('apply').disabled=true;el('progress').hidden=true;el('elapsed').hidden=true;show('','Ready to preview','Pilihan berubah. Klik Preview untuk memeriksa file.');}\ndocument.querySelectorAll('input,select').forEach(e=>e.addEventListener('change',changed));\nsourceHelp();\nfunction completed(r){\n tick();\n token='';submissionPending=false;stop();stage='success';el('progress').hidden=false;el('progress').value=100;\n show('success','✓ Import completed · 100%',r.message||'Data tersimpan.',`Import ID: ${requestId}. SUCCESS terkonfirmasi untuk impor ini. Anda boleh menutup jendela atau mengimpor account berikutnya.`);\n}\nfunction scheduleCheck(delay=5000){clearTimeout(pollTimer);if(['import','busy','checking'].includes(stage))pollTimer=setTimeout(()=>checkStatus(),delay);}\nfunction receiveStatus(r){\n if(!r||r.requestId!==requestId||stage==='success')return;\n if(r.state==='SUCCESS'&&r.done===true){completed(r);return;}\n if(r.state==='FAILED'){token='';submissionPending=false;stop();stage='error';el('progress').hidden=true;show('error','Import failed',r.message||'Periksa Import Log.',`Import ID: ${requestId}`);return;}\n if(stage==='busy'&&!submissionPending&&r.ready&&r.state==='NOT_STARTED'){\n  stop();stage='preview';el('progress').hidden=true;show('','Ready to import','Importer sudah tersedia. File ini belum diimpor.','Klik Import untuk melanjutkan; Preview sebelumnya tetap valid.');return;\n }\n if(r.state==='RUNNING'){\n  stage='import';lock(true);show('','Import in progress',r.stage||'Server sedang memproses impor.',`Import ID: ${requestId}`);scheduleCheck();return;\n }\n if(r.state==='UNCONFIRMED'||(!submissionPending&&stage==='checking'&&r.state==='NOT_STARTED')){\n  token='';stop();stage='unconfirmed';el('progress').hidden=true;show('warning','Status needs checking',r.message||'Belum ada konfirmasi untuk Import ID ini.','Gunakan Check status atau periksa Import Log / Executions sebelum mengulang.');return;\n }\n if(r.state==='BUSY')show('warning',submissionPending?'Waiting for importer':'Importer busy',r.activeSource?`Proses ${r.activeSource} sedang memakai importer.`:'Importer sedang dipakai proses lain.',submissionPending?'Permintaan sedang diperiksa.': 'File ini belum diimpor. Menunggu importer tersedia; tidak ada penulisan ulang otomatis.');\n scheduleCheck();\n}\nfunction checkStatus(){\n if(!requestId||checking||stage==='success')return;const id=requestId;checking=true;el('check').disabled=true;\n google.script.run.withSuccessHandler(r=>{checking=false;el('check').disabled=false;if(id===requestId)receiveStatus(r);})\n .withFailureHandler(e=>{checking=false;el('check').disabled=false;if(id!==requestId||stage==='success')return;el('hint').textContent='Pengecekan status belum terhubung. Gunakan Check status atau periksa Import Log / Executions. Import ID: '+id;scheduleCheck(10000);}).getImportStatus(id);\n}\nfunction failed(error,importing){\n const message=error&&error.message?error.message:String(error);\n if(importing&&requestId){submissionPending=false;stage='checking';lock(true);show('warning','Checking import status',message,'Memastikan hasil berdasarkan Import ID, bukan catatan sukses account lain.');checkStatus();scheduleCheck();return;}\n token='';stop();stage='error';el('progress').hidden=true;show('error','Preview failed',message,'Perbaiki file atau pilihan, lalu klik Preview lagi.');\n}\nfunction request(confirm){\n const importing=!!confirm,id=requestId;if(importing)submissionPending=true;\n const rpc=google.script.run.withSuccessHandler(r=>{\n  if(id!==requestId||stage==='success')return;\n  if(importing){if(r?.needsFile&&metaCached&&r.requestId===id){metaCached=false;request(confirm);return;}submissionPending=false;if(r?.state==='BUSY'){stage='busy';lock(true);receiveStatus(r);return;}if(r?.done===true&&r.requestId===id){completed(r);return;}failed(new Error('Server belum mengonfirmasi hasil impor ini.'),true);}\n  else{token=r.token||'';requestId=r.requestId||'';stop();stage='preview';el('apply').disabled=!token||!requestId;el('progress').hidden=true;show('','Preview ready — not imported yet',r.summary||'Tidak ada ringkasan.','Klik Import untuk menyimpan.');}\n  if(!importing)metaCached=r.cached===true;\n }).withFailureHandler(e=>{if(id===requestId&&stage!=='success')failed(e,importing);});\n const source=el('source').value,opts=[el('mode').value,el('start').value,el('end').value,confirm,id];\n if(importing&&metaCached)rpc.uploadCachedMetaCsv(source,...opts);else rpc.uploadCsv(source,text,...opts);\n}\nfunction preview(){\n if(busy)return;const file=el('file').files[0];if(!file){show('error','Choose a CSV file','Pilih file sebelum klik Preview.');return;}if(file.size>10000000){failed(new Error('File terlalu besar; bagi menjadi rentang tanggal lebih pendek.'),false);return;}\n token='';requestId='';begin('read','Reading file','Membaca '+file.name);const reader=new FileReader();\n reader.onprogress=e=>{if(e.lengthComputable){el('progress').value=e.loaded/e.total*100;el('heading').textContent='Reading file · '+Math.round(e.loaded/e.total*100)+'%';}};\n reader.onerror=()=>failed(new Error('File tidak dapat dibaca. Pilih file kembali.'),false);reader.onabort=()=>failed(new Error('Pembacaan file dibatalkan.'),false);\n reader.onload=async()=>{text=reader.result;metaCached=false;if(!el('source').value.endsWith('Daily Report')&&file.size>=250000)text=await metaCsvPayload(file,text);stage='preview';el('progress').removeAttribute('value');show('','Validating file','Memeriksa format, tanggal, dan identitas ad.');request('');};reader.readAsText(file);\n}\nfunction apply(){if(busy||!token||!requestId)return;begin('import','Import in progress','Memvalidasi dan menyimpan perubahan.');request(token);scheduleCheck();}\n\n</script></body></html>\n";
+const UPLOAD_HTML="<!doctype html><html lang=\"id\"><meta charset=\"utf-8\"><style>\nbody{font:14px/1.5 Arial,sans-serif;color:#193c32;padding:8px 16px;background:#f7f9f6}h2{margin:4px 0 8px}p{margin:8px 0;color:#54665e}label{display:block;margin:12px 0 4px}select,input{box-sizing:border-box;width:100%;padding:9px;border:1px solid #cbd6ce;border-radius:6px;background:white;color:#193c32}.dates{display:flex;gap:12px}.dates label{flex:1}.buttons{display:flex;gap:10px;margin-top:18px}button{padding:10px 18px;border:1px solid #b8cbbf;border-radius:7px;background:white;cursor:pointer;font-weight:bold}#apply{background:#245b47;color:white}button:disabled{opacity:.45;cursor:default}.status{margin-top:18px;padding:14px;border:1px solid #d4ddd5;border-radius:8px;background:white}.status.success{background:#e5f4e9;border-color:#6ca980}.status.warning{background:#fff9e9;border-color:#d6b768}.status.error{background:#fff0ed;border-color:#c67d70}#heading{font-weight:bold;font-size:16px}#details{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 Arial;margin:8px 0 0}progress{display:block;width:100%;height:12px;margin-top:10px;accent-color:#29774f}progress[hidden],[hidden]{display:none!important}#elapsed{font-size:12px;color:#586c60;margin-top:8px}#hint{font-size:12px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #81ae91;outline-offset:2px}\n</style><body><h2 id=\"title\">Import Meta Ads</h2><p id=\"intro\">Upload CSV export Meta dengan breakdown Day.</p><p>Tunggu pesan <b>Import completed</b> sebelum menutup jendela.</p>\n<p id=\"destination\">Destination: Raw Data → Dashboard.</p>\n<label for=\"source\">Source</label><select id=\"source\"><option>SE Main</option><option>SE Secondary</option><option>SE Third</option><option>SLSA</option><option>Daily Report</option><option>SLSA Daily Report</option><option>Sales supervisor</option></select>\n<label for=\"file\">CSV file</label><input id=\"file\" type=\"file\" accept=\".csv\">\n<label for=\"mode\">Mode</label><select id=\"mode\"><option value=\"upsert\">Update ads in file</option><option value=\"replace\">Replace complete source / date range</option></select>\n<div class=\"dates\"><label>Start date<input type=\"date\" id=\"start\"></label><label>End date<input type=\"date\" id=\"end\"></label></div>\n<div class=\"buttons\"><button id=\"preview\" onclick=\"preview()\">Preview</button><button id=\"apply\" disabled onclick=\"apply()\">Import</button><button id=\"check\" hidden onclick=\"checkStatus()\">Check status</button></div>\n<section id=\"status\" class=\"status\" aria-busy=\"false\"><div id=\"heading\" role=\"status\" aria-live=\"polite\">Ready to preview</div><progress id=\"progress\" max=\"100\" hidden aria-label=\"Import progress\"></progress><div id=\"elapsed\" hidden></div><pre id=\"details\">Pilih sumber dan file, lalu klik Preview.</pre><p id=\"hint\"></p></section>\n<script>\nlet text='',token='',requestId='',busy=false,timer=null,pollTimer=null,checking=false,started=0,stage='idle',submissionPending=false;\nconst el=id=>document.getElementById(id);\nlet metaCached=false;\nlet wasSales=false,previousDates=['',''];\nasync function metaCsvPayload(file,plain){\n if(file.size<250000||typeof CompressionStream==='undefined')return plain;\n try{\n  const bytes=new Uint8Array(await new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());\n  const chunks=[];\n  for(let i=0;i<bytes.length;i+=16384)chunks.push(String.fromCharCode(...bytes.subarray(i,i+16384)));\n  const packed='gzip64:'+btoa(chunks.join(''));return packed.length<plain.length?packed:plain;\n }catch(ignore){return plain;}\n}\nfunction lock(value){busy=value;document.querySelectorAll('input,select').forEach(e=>e.disabled=value);el('preview').disabled=value;el('apply').disabled=value||!token;el('status').setAttribute('aria-busy',String(value));}\nfunction show(kind,title,details,hint=''){el('status').className='status '+kind;el('heading').textContent=title;el('details').textContent=details;el('hint').textContent=hint;el('check').hidden=!requestId||['idle','read','preview','success'].includes(stage);}\nfunction tick(){const seconds=Math.floor((Date.now()-started)/1000);el('elapsed').textContent='Elapsed: '+Math.floor(seconds/60)+'m '+seconds%60+'s';if(stage==='import'&&seconds>=360)el('hint').textContent='Menunggu konfirmasi Import ID ini. Jangan impor ulang. Status diperiksa otomatis; jika tetap belum selesai, periksa Apps Script → Executions.';else if(stage==='import'&&el('source').value==='Daily Report'&&seconds>=120)el('hint').textContent='Target 2 menit terlewati. Proses belum dikonfirmasi selesai; tahap terakhir ditampilkan di atas. Jangan impor ulang selama proses berjalan.';}\nfunction begin(next,title,description){stage=next;started=Date.now();clearInterval(timer);lock(true);show('',title,description);el('progress').hidden=false;el('progress').removeAttribute('value');el('elapsed').hidden=false;tick();timer=setInterval(tick,1000);}\nfunction stop(){clearInterval(timer);clearTimeout(pollTimer);timer=null;pollTimer=null;lock(false);}\nfunction sourceHelp(){\n const source=el('source').value,daily=source==='Daily Report',slsa=source==='SLSA Daily Report';\n const sales=source==='Sales supervisor';\n ['file','mode'].forEach(id=>{el(id).hidden=sales;document.querySelector('label[for=\"'+id+'\"]').hidden=sales;});\n if(sales!==wasSales){\n  if(sales){\n   previousDates=[el('start').value,el('end').value];\n   const jakartaToday=new Date(Date.now()+7*3600000).toISOString().slice(0,10);\n   const before=days=>new Date(Date.parse(jakartaToday+'T00:00:00Z')-days*86400000).toISOString().slice(0,10);\n   el('start').value=before(14);el('end').value=before(1);\n  }else{[el('start').value,el('end').value]=previousDates;}\n  wasSales=sales;\n }\n if(sales){\n  el('title').textContent='Ambil pembaruan sales';\n  el('intro').textContent='Pilih tanggal yang ingin diperbarui, termasuk koreksi minggu sebelumnya.';\n  el('destination').textContent='RAW_DAILY supervisor → Copy of Daily Report · Sparks English';\n  return;\n }\n el('title').textContent=slsa?'Import SLSA Daily Report':daily?'Import Daily Report':'Import Meta Ads';\n el('intro').textContent=slsa?'Upload CSV lengkap SLSA - Meta untuk tanggal Leads Submitted yang dipilih. Tanggal dapat diambil dari file jika isian kosong.':daily?'Upload export harian dengan calendar_date. Data mulai 1 Juli 2026.':'Upload CSV export Meta dengan breakdown Day.';\n el('destination').textContent=slsa?'Destination: SLSA Daily Report → Leads / Booking dashboard.':daily?'Destination: Copy of Daily Report → Leads / Booking dashboard.':'Destination: Raw Data → Dashboard. Tab Import hanya untuk paste manual.';\n const mode=el('mode');\n if(!slsa&&mode.options[0].disabled)mode.value='upsert';\n mode.options[0].disabled=slsa;\n if(slsa)mode.value='replace';\n mode.options[0].textContent=daily?'Update ad / dates in file':'Update ads in file';\n mode.options[1].textContent=slsa?'Replace submitted dates':daily?'Replace all centers / date range':'Replace complete source / date range';\n}\nfunction changed(){if(busy)return;stop();sourceHelp();requestId='';token='';stage='idle';el('apply').disabled=true;el('progress').hidden=true;el('elapsed').hidden=true;show('','Ready to preview',wasSales?'Klik Preview untuk membandingkan data sales.':'Pilihan berubah. Klik Preview untuk memeriksa file.');}\ndocument.querySelectorAll('input,select').forEach(e=>e.addEventListener('change',changed));\nsourceHelp();\nif(wasSales)el('details').textContent='Klik Preview untuk membandingkan data sales.';\nfunction completed(r){\n tick();\n token='';submissionPending=false;stop();stage='success';el('progress').hidden=false;el('progress').value=100;\n show('success','✓ Import completed · 100%',r.message||'Data tersimpan.',`Import ID: ${requestId}. SUCCESS terkonfirmasi untuk impor ini. Anda boleh menutup jendela atau mengimpor account berikutnya.`);\n}\nfunction scheduleCheck(delay=5000){clearTimeout(pollTimer);if(['import','busy','checking'].includes(stage))pollTimer=setTimeout(()=>checkStatus(),delay);}\nfunction receiveStatus(r){\n if(!r||r.requestId!==requestId||stage==='success')return;\n if(r.state==='SUCCESS'&&r.done===true){completed(r);return;}\n if(r.state==='FAILED'){token='';submissionPending=false;stop();stage='error';el('progress').hidden=true;show('error','Import failed',r.message||'Periksa Import Log.',`Import ID: ${requestId}`);return;}\n if(stage==='busy'&&!submissionPending&&r.ready&&r.state==='NOT_STARTED'){\n  stop();stage='preview';el('progress').hidden=true;show('','Ready to import','Importer sudah tersedia. File ini belum diimpor.','Klik Import untuk melanjutkan; Preview sebelumnya tetap valid.');return;\n }\n if(r.state==='RUNNING'){\n  stage='import';lock(true);show('','Import in progress',r.stage||'Server sedang memproses impor.',`Import ID: ${requestId}`);scheduleCheck();return;\n }\n if(r.state==='UNCONFIRMED'||(!submissionPending&&stage==='checking'&&r.state==='NOT_STARTED')){\n  token='';stop();stage='unconfirmed';el('progress').hidden=true;show('warning','Status needs checking',r.message||'Belum ada konfirmasi untuk Import ID ini.','Gunakan Check status atau periksa Import Log / Executions sebelum mengulang.');return;\n }\n if(r.state==='BUSY')show('warning',submissionPending?'Waiting for importer':'Importer busy',r.activeSource?`Proses ${r.activeSource} sedang memakai importer.`:'Importer sedang dipakai proses lain.',submissionPending?'Permintaan sedang diperiksa.': 'File ini belum diimpor. Menunggu importer tersedia; tidak ada penulisan ulang otomatis.');\n scheduleCheck();\n}\nfunction checkStatus(){\n if(!requestId||checking||stage==='success')return;const id=requestId;checking=true;el('check').disabled=true;\n google.script.run.withSuccessHandler(r=>{checking=false;el('check').disabled=false;if(id===requestId)receiveStatus(r);})\n .withFailureHandler(e=>{checking=false;el('check').disabled=false;if(id!==requestId||stage==='success')return;el('hint').textContent='Pengecekan status belum terhubung. Gunakan Check status atau periksa Import Log / Executions. Import ID: '+id;scheduleCheck(10000);}).getImportStatus(id);\n}\nfunction failed(error,importing){\n const message=error&&error.message?error.message:String(error);\n if(importing&&requestId){submissionPending=false;stage='checking';lock(true);show('warning','Checking import status',message,'Memastikan hasil berdasarkan Import ID, bukan catatan sukses account lain.');checkStatus();scheduleCheck();return;}\n token='';stop();stage='error';el('progress').hidden=true;show('error','Preview failed',message,'Perbaiki file atau pilihan, lalu klik Preview lagi.');\n}\nfunction request(confirm){\n const importing=!!confirm,id=requestId;if(importing)submissionPending=true;\n const rpc=google.script.run.withSuccessHandler(r=>{\n  if(id!==requestId||stage==='success')return;\n  if(r?.needsPreview){token='';submissionPending=false;stop();stage='error';el('progress').hidden=true;show('warning','Preview ulang',r.message);return;}\n  if(importing&&r?.state==='FAILED'){receiveStatus(r);return;}\n  if(!importing&&r?.unchanged){token='';requestId='';stop();stage='preview';el('progress').hidden=true;show('success','Data sudah sesuai',r.summary);return;}\n  if(importing){if(r?.needsFile&&metaCached&&r.requestId===id){metaCached=false;request(confirm);return;}submissionPending=false;if(r?.state==='BUSY'){stage='busy';lock(true);receiveStatus(r);return;}if(r?.done===true&&r.requestId===id){completed(r);return;}failed(new Error('Server belum mengonfirmasi hasil impor ini.'),true);}\n  else{token=r.token||'';requestId=r.requestId||'';stop();stage='preview';el('apply').disabled=!token||!requestId;el('progress').hidden=true;show('','Preview ready — not imported yet',r.summary||'Tidak ada ringkasan.','Klik Import untuk menyimpan.');}\n  if(!importing)metaCached=r.cached===true;\n }).withFailureHandler(e=>{if(id===requestId&&stage!=='success')failed(e,importing);});\n const source=el('source').value,opts=[el('mode').value,el('start').value,el('end').value,confirm,id];\n if(source==='Sales supervisor'){rpc.syncSupervisorSales(el('start').value,el('end').value,confirm,id);return;}\n if(importing&&metaCached)rpc.uploadCachedMetaCsv(source,...opts);else rpc.uploadCsv(source,text,...opts);\n}\nfunction preview(){\n if(busy)return;\n if(el('source').value==='Sales supervisor'){token='';requestId='';metaCached=false;begin('preview','Membandingkan data sales','Membaca RAW_DAILY dan salinan di Centers.');request('');return;}\n const file=el('file').files[0];if(!file){show('error','Choose a CSV file','Pilih file sebelum klik Preview.');return;}if(file.size>10000000){failed(new Error('File terlalu besar; bagi menjadi rentang tanggal lebih pendek.'),false);return;}\n token='';requestId='';begin('read','Reading file','Membaca '+file.name);const reader=new FileReader();\n reader.onprogress=e=>{if(e.lengthComputable){el('progress').value=e.loaded/e.total*100;el('heading').textContent='Reading file · '+Math.round(e.loaded/e.total*100)+'%';}};\n reader.onerror=()=>failed(new Error('File tidak dapat dibaca. Pilih file kembali.'),false);reader.onabort=()=>failed(new Error('Pembacaan file dibatalkan.'),false);\n reader.onload=async()=>{text=reader.result;metaCached=false;if(!el('source').value.endsWith('Daily Report')&&file.size>=250000)text=await metaCsvPayload(file,text);stage='preview';el('progress').removeAttribute('value');show('','Validating file','Memeriksa format, tanggal, dan identitas ad.');request('');};reader.readAsText(file);\n}\nfunction apply(){if(busy||!token||!requestId)return;begin('import','Import in progress','Memvalidasi dan menyimpan perubahan.');request(token);scheduleCheck();}\n\n</script></body></html>\n";
 
 const FORMULAS = {"2": "=TRIM(REGEXREPLACE(B2,\"\\s*_\\s*\\d{1,2}/\\d{1,2}/\\d{2,4}$\",\"\"))", "4": "=IFERROR(TRIM(REGEXEXTRACT(D2,\"\\-\\s*(.+)\")),D2)", "27": "=IFERROR(U2/V2,\"\")", "28": "=IFERROR(X2/W2,\"\")", "29": "=IFERROR(Y2/V2,\"\")", "30": "=IF(AND(AV2<>\"\",AY2<>\"\"),IFNA(IF(COUNTIFS($AV$2:$AV,AV2,$AY$2:$AY,AY2,$F$2:$F,F2)>1,\"\",INDEX('Report Totals'!R:R,MATCH(AO2&\"|\"&TEXT(F2,\"yyyy-mm-dd\")&\"|\"&AV2&\"|\"&AY2,'Report Totals'!Q:Q,0))),IFNA(IF(COUNTIFS($AR$2:$AR,AR2,$AP$2:$AP,AP2)>1,\"\",INDEX('Report Totals'!N:N,MATCH(AR2&\"|\"&AP2,'Report Totals'!M:M,0))),IF(COUNTIF($AR$2:$AR,AR2)>1,\"\",IF($AO2=\"English\",IFNA(INDEX('Report Totals'!D:D,MATCH(TEXT(F2,\"yyyy-mm-dd\")&\"|\"&C2&\"|\"&E2,'Report Totals'!F:F,0)),\"\"),IFNA(INDEX('Report Totals'!J:J,MATCH(TEXT(F2,\"yyyy-mm-dd\")&\"|\"&C2&\"|\"&E2,'Report Totals'!L:L,0)),\"\"))))),IFNA(IF(COUNTIFS($AR$2:$AR,AR2,$AP$2:$AP,AP2)>1,\"\",INDEX('Report Totals'!N:N,MATCH(AR2&\"|\"&AP2,'Report Totals'!M:M,0))),IF(COUNTIF($AR$2:$AR,AR2)>1,\"\",IF($AO2=\"English\",IFNA(INDEX('Report Totals'!D:D,MATCH(TEXT(F2,\"yyyy-mm-dd\")&\"|\"&C2&\"|\"&E2,'Report Totals'!F:F,0)),\"\"),IFNA(INDEX('Report Totals'!J:J,MATCH(TEXT(F2,\"yyyy-mm-dd\")&\"|\"&C2&\"|\"&E2,'Report Totals'!L:L,0)),\"\")))))", "31": "=IF(AND(AV2<>\"\",AY2<>\"\"),IFNA(IF(COUNTIFS($AV$2:$AV,AV2,$AY$2:$AY,AY2,$F$2:$F,F2)>1,\"\",INDEX('Report Totals'!S:S,MATCH(AO2&\"|\"&TEXT(F2,\"yyyy-mm-dd\")&\"|\"&AV2&\"|\"&AY2,'Report Totals'!Q:Q,0))),IFNA(IF(COUNTIFS($AR$2:$AR,AR2,$AP$2:$AP,AP2)>1,\"\",INDEX('Report Totals'!O:O,MATCH(AR2&\"|\"&AP2,'Report Totals'!M:M,0))),IF(COUNTIF($AR$2:$AR,AR2)>1,\"\",IF($AO2=\"English\",IFNA(INDEX('Report Totals'!E:E,MATCH(TEXT(F2,\"yyyy-mm-dd\")&\"|\"&C2&\"|\"&E2,'Report Totals'!F:F,0)),\"\"),IFNA(INDEX('Report Totals'!K:K,MATCH(TEXT(F2,\"yyyy-mm-dd\")&\"|\"&C2&\"|\"&E2,'Report Totals'!L:L,0)),\"\"))))),IFNA(IF(COUNTIFS($AR$2:$AR,AR2,$AP$2:$AP,AP2)>1,\"\",INDEX('Report Totals'!O:O,MATCH(AR2&\"|\"&AP2,'Report Totals'!M:M,0))),IF(COUNTIF($AR$2:$AR,AR2)>1,\"\",IF($AO2=\"English\",IFNA(INDEX('Report Totals'!E:E,MATCH(TEXT(F2,\"yyyy-mm-dd\")&\"|\"&C2&\"|\"&E2,'Report Totals'!F:F,0)),\"\"),IFNA(INDEX('Report Totals'!K:K,MATCH(TEXT(F2,\"yyyy-mm-dd\")&\"|\"&C2&\"|\"&E2,'Report Totals'!L:L,0)),\"\")))))", "32": "=IFERROR(IF(AE2=\"\",\"\",P2/AE2),\"\")", "33": "=IFERROR(IF(AF2=\"\",\"\",P2/AF2),\"\")", "34": "=IFERROR(IF(AE2=\"\",\"\",AE2/R2),\"\")", "35": "=IFERROR(P2/SUMIFS($P$2:$P,$AN$2:$AN,AN2,$A$2:$A,A2,$B$2:$B,B2,$F$2:$F,F2),\"\")", "36": "=IF(F2>0,ISOWEEKNUM(F2),\"\")", "37": "=IFNA(INDEX('Creative Mapping'!F:F,MATCH(AS2,'Creative Mapping'!H:H,0)),IFNA(INDEX('Creative Mapping'!F:F,MATCH(AQ2,'Creative Mapping'!H:H,0)),\"\"))", "38": "=IFNA(INDEX('Creative Mapping'!G:G,MATCH(AS2,'Creative Mapping'!H:H,0)),IFNA(INDEX('Creative Mapping'!G:G,MATCH(AQ2,'Creative Mapping'!H:H,0)),\"\"))", "42": "=AN2&\"|\"&A2&\"|\"&B2&\"|\"&D2", "43": "=AO2&\"|\"&TEXT(F2,\"yyyy-mm-dd\")&\"|\"&C2&\"|\"&E2", "44": "=AQ2&\"|\"&TEXT(F2,\"yyyy-mm-dd\")"};

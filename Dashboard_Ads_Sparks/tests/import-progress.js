@@ -1,5 +1,5 @@
 const checks=[];function check(name,ok){checks.push({name,ok:!!ok});if(!ok)throw Error(name);}
-const rpc=[];function runner(){const r={};return {withSuccessHandler(fn){r.ok=fn;return this},withFailureHandler(fn){r.fail=fn;return this},uploadCachedMetaCsv(...args){rpc.push({...r,kind:'cached',args})},uploadCsv(...args){rpc.push({...r,kind:'upload',args})},getImportStatus(id){rpc.push({...r,kind:'status',id})}}}
+const rpc=[];function runner(){const r={};return {withSuccessHandler(fn){r.ok=fn;return this},withFailureHandler(fn){r.fail=fn;return this},syncSupervisorSales(...args){rpc.push({...r,kind:'sales',args})},uploadCachedMetaCsv(...args){rpc.push({...r,kind:'cached',args})},uploadCsv(...args){rpc.push({...r,kind:'upload',args})},getImportStatus(id){rpc.push({...r,kind:'status',id})}}}
 window.google={script:{get run(){return runner()}}};
 const last=kind=>rpc.filter(r=>r.kind===kind).at(-1),uploads=()=>rpc.filter(r=>r.kind==='upload').length;
 function start(id){stop();token='fingerprint';requestId=id;lock(false);apply();}
@@ -42,4 +42,14 @@ check('Cached confirmation sends no file',last('cached').args.length===6);
 const sent=uploads();last('cached').ok({needsFile:true,requestId});
 check('Cache miss resends once with same request',uploads()===sent+1&&last('upload').args.at(-1)===requestId);
 last('upload').ok({done:true,state:'SUCCESS',requestId,message:'Completed'});
+el('start').value='2026-11-01';el('source').value='Sales supervisor';changed();
+check('Sales uses dates and does not ask for a CSV',el('file').hidden&&el('mode').hidden&&el('start').value&&el('end').value&&el('title').textContent==='Ambil pembaruan sales');
+preview();check('Sales preview has no write token or CSV attachment',last('sales').args.length===4&&last('sales').args[2]==='');
+last('sales').ok({unchanged:true,requestId:'no-change',summary:'Sesuai',token:'same'});
+check('An identical sales preview disables import',!token&&el('apply').disabled&&el('heading').textContent==='Data sudah sesuai');
+preview();last('sales').ok({requestId:'sales',summary:'1 → 2 Leads',token:'approved'});
+apply();check('Confirmation uses the sales preview and request ID',last('sales').args.slice(-2).join('|')==='approved|sales');
+last('sales').ok({needsPreview:true,message:'Sumber telah berubah.'});
+check('A stale sales preview cannot be applied',!busy&&!token&&el('heading').textContent==='Preview ulang');
+el('source').value='SE Main';changed();check('Leaving sales restores original file and dates',!el('file').hidden&&!el('mode').hidden&&el('start').value==='2026-11-01');
 stop();document.body.insertAdjacentHTML('beforeend','<pre id="test-result"></pre>');document.getElementById('test-result').textContent=JSON.stringify(checks);
