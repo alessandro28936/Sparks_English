@@ -36,6 +36,7 @@ $('startFilter').value=first;$('endFilter').value=last;
 $('viewContent').innerHTML=renderIssueDesk();
 let requests=0;
 jsonp=async(tab,query)=>{
+ if(query==='select * limit 1')return [{calendar_date:'', 'Ads Center':'','Adset Name':'','ad_name':'','Cleaned Adset Name':''}];
  check('Reads only requested dates on demand',tab==='Copy of Daily Report'&&query.includes(first)&&query.includes(last)&&query.includes(key));requests++;
  return csv.map(r=>({calendar_date:r.day,'Ads Center':r.center,'Adset Name':r.set,ad_name:r.code,'Bookings by Booking Date':r.booking,Leads:r.leads}));
 };
@@ -46,4 +47,8 @@ document.querySelector('[data-sales-day]').click();
 check('Detail shows unmatched code and UNSPEC separately',$('salesDay0').textContent.includes('IAFBEOG_110 06:35')&&$('salesDay0').textContent.includes('Lokasi belum diketahui')&&!$('salesDay0').hidden);
 document.querySelector('[data-sales-all]').click();
 check('All days can be inspected',document.querySelectorAll('[data-sales-day]').length===3);
+const withClean='calendar_date,Ads Center,Adset Name,ad_name,Bookings by Booking Date,Leads,Cleaned Adset Name\n'+
+ ['2026-12-02,,Promo text,A,0,1,'+key,'2026-12-02,,'+key+',A,2,26,#N/A','2026-12-02,,'+key+',A,2,30,OTHER_T_D_W'].join('\n');
+const official=SalesReconciliation.fromCSV(withClean,new Set([key]),first,last);
+check('Uses the sales correction, falls back on lookup errors and excludes a correction to another ad set',official.length===2&&official.every(r=>!r.suspect)&&official.reduce((s,r)=>s+r.leads,0)===27);
 return checks;

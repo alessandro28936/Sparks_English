@@ -6,6 +6,8 @@ Install the bound script with Activate-Import.html. In Apps Script, add Google S
 
 ## Sparks English sales updates
 
+After installing the importer, select **Sparks Import → Gunakan Cleaned Adset Name** once to enable the supervisor’s corrections in Report Totals. This recalculates English reporting across existing dates. Use **Ambil pembaruan sales** for the dates to refresh. The import preserves the original ad set in column C and copies the supervisor’s resolved name into the existing **Cleaned Adset Name** column. Empty or failed lookups use the original name. Creative codes keep their original identity.
+
 For Sparks English, open **Sparks Import → Ambil pembaruan sales** in Centers. Select the dates and click **Preview** to compare the supervisor’s **RAW_DAILY** with **Copy of Daily Report**. The preview shows additions, corrections and removals across all centers and Canvas. Click **Import** to apply it. Dates without any supervisor records are skipped. The user running the importer needs read access to the supervisor’s workbook.
 
 In the dashboard, **Data Issues → Cek selisih** compares a complete ad set for the filtered dates. Choose the sales copy in Centers or a local CSV exported from the supervisor’s RAW_DAILY. Both use **Leads** and **Bookings by Booking Date**. Open a date for creative codes and location-unassigned outcomes.

@@ -24,7 +24,9 @@ const SalesReconciliation=(()=>{
   if(!Number.isSafeInteger(n)||n<0)throw Error('Jumlah Leads atau Booking tidak valid: '+text);
   return n;
  }
- function reportSet(value,keys){
+ function reportSet(rawValue,keys,cleaned){
+  const clean=String(cleaned??'').trim();
+  const value=clean&&!/^(?:#.*|[-–—]|n\/a|null|none)$/i.test(clean)?clean:rawValue;
   const exact=setKey(value);
   if(keys.has(exact)&&!unspecified(exact))return {set:exact};
   // A valid tag embedded in a message is evidence for review only.
@@ -50,7 +52,7 @@ const SalesReconciliation=(()=>{
    if(!headers){headers=cells.map(v=>v.trim());for(const h of sourceHeaders)if(headers.indexOf(h)<0||headers.indexOf(h)!==headers.lastIndexOf(h))throw Error('Kolom CSV RAW_DAILY perlu diperiksa: '+h);}
    else if(cells.some(v=>v.trim())){
     const at=h=>cells[headers.indexOf(h)];
-    const match=reportSet(at('Adset Name'),keys);
+    const match=reportSet(at('Adset Name'),keys,at('Cleaned Adset Name'));
     if(match){
      const day=readDay(at('calendar_date'));if(!day)throw Error('Tanggal tidak terbaca pada baris CSV '+startLine+'.');
      if(day>=from&&day<=to){
@@ -167,10 +169,14 @@ const SalesReconciliation=(()=>{
     sales=fromCSV(await file.text(),keys,from,to);
    }else{
     const terms=[...keys].map(key=>key.match(/^[A-Z0-9._-]+/)?.[0]||'');
-    const where=terms.length&&terms.every(Boolean)?' and ('+[...new Set(terms)].map(v=>"upper(C) contains '"+v+"'").join(' or ')+')':'';
+    const sample=await jsonp('Copy of Daily Report','select * limit 1');
+    const cols=Object.keys(sample[0]||{}),index=cols.indexOf('Cleaned Adset Name');
+    const letter=index=>index<26?String.fromCharCode(65+index):'A'+String.fromCharCode(65+index-26);
+    const searchCols=['C'];if(index>=0)searchCols.push(letter(index));
+    const where=terms.length&&terms.every(Boolean)?' and ('+searchCols.flatMap(c=>[...new Set(terms)].map(v=>"upper("+c+") contains '"+v+"'")).join(' or ')+')':'';
     const data=await jsonp('Copy of Daily Report',"select * where A >= date '"+from+"' and A <= date '"+to+"'"+where+' options no_format');
     if(data.length&&sourceHeaders.some(h=>!Object.hasOwn(data[0],h)))throw Error('Periksa kolom tanggal, ad set, Leads dan Booking pada Copy of Daily Report.');
-    sales=[];for(const obj of data){const match=reportSet(obj['Adset Name'],keys);if(match)sales.push(salesRow(obj,readDay(obj.calendar_date),null,match));}
+    sales=[];for(const obj of data){const match=reportSet(obj['Adset Name'],keys,obj['Cleaned Adset Name']);if(match)sales.push(salesRow(obj,readDay(obj.calendar_date),null,match));}
    }
    if(current===ref)ref.data=compare(ref.rows,ref.owner,sales,from,to);
   }catch(e){ref.error=e.message;}finally{ref.pending=false;paint();}
